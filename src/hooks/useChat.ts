@@ -575,7 +575,8 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
         updateMessage((message) => {
           const steps = message.steps ?? [];
           const label =
-            event.kind === "reasoning" && !event.label
+            (event.kind === "reasoning" || event.kind === "retracted_text") &&
+            !event.label
               ? (message.streamingReasoning ?? incoming.label)
               : incoming.label;
           const newStep = { ...incoming, label };
@@ -590,7 +591,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           return {
             ...message,
             streamingReasoning:
-              event.kind === "reasoning"
+              event.kind === "reasoning" || event.kind === "retracted_text"
                 ? undefined
                 : message.streamingReasoning,
             steps: nextSteps,

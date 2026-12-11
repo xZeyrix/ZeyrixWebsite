@@ -216,7 +216,8 @@
     "get_tools_forbidden": "Получение дополнительных инструментов было заблокировано",
     "get_tools_cancelled": "Получение дополнительных инструментов отменено",
     "steps": "{count, plural, one {# шаг} few {# шага} many {# шагов} other {# шага}}",
-    "startedAt": "Запуск: {time}"
+    "startedAt": "Запуск: {time}",
+    "retracted": "Черновик ответа отозван после проверки"
   },
   "stepOverlay": {
     "emptyStep": "Здесь пока пусто.",

@@ -216,7 +216,8 @@
     "get_tools_forbidden": "Қосымша құралдарды алу бұғатталды",
     "get_tools_cancelled": "Қосымша құралдарды алу тоқтатылды",
     "steps": "{count, plural, other {# қадам}}",
-    "startedAt": "Басталды: {time}"
+    "startedAt": "Басталды: {time}",
+    "retracted": "Жауап жобасы тексеруден кейін қайтарып алынды"
   },
   "stepOverlay": {
     "emptyStep": "Қазір бұл жерде ештеңе жоқ.",

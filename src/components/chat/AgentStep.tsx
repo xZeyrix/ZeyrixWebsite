@@ -20,6 +20,7 @@ import { useStep } from "@/src/hooks/useStep";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { RetractedStep } from "./RetractedStep";
 
 function formatFailedArguments(raw: string | undefined, t: (key: string) => string): string {
   if (!raw) return t("noParams");
@@ -175,9 +176,13 @@ function StepOverlay(
   );
 }
 
-export function Step({ kind, status, toolName, isLast, toolDetails, failedGeneration, label, isNextReasoning }: AgentStep) {
+export function Step({ kind, status, toolName, isLast, toolDetails, failedGeneration, label, isNextReasoning, isLive }: AgentStep) {
   const t = useTranslations("agentSteps");
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
+
+  if (kind === "retracted_text") {
+    return <RetractedStep label={label} isLast={isLast} isLive={isLive} />;
+  }
 
   if (kind === "reasoning") {
     return (

@@ -322,7 +322,9 @@ export function MessageBubble({
       : "-";
 
   // Step count is only shown once the work is finished (not while it runs).
-  const stepCount = steps.filter((s) => s.kind !== "reasoning").length;
+  const stepCount = steps.filter(
+    (s) => s.kind !== "reasoning" && s.kind !== "retracted_text",
+  ).length;
   const workedLabel = [
     `${t("worked")} ${workedFor}`,
     stepCount > 0 ? t("steps", { count: stepCount }) : null,
@@ -407,6 +409,7 @@ export function MessageBubble({
                       {...step}
                       isLast={index === steps.length - 1}
                       isNextReasoning={steps.at(index+1)?.kind === "reasoning"}
+                    isLive={status === "pending"}
                     />
                   ))}
                   {streamingReasoning && (

@@ -216,7 +216,8 @@
     "get_tools_forbidden": "Access to additional tools was blocked",
     "get_tools_cancelled": "Retrieving additional tools was cancelled",
     "steps": "{count, plural, one {# step} other {# steps}}",
-    "startedAt": "Started {time}"
+    "startedAt": "Started {time}",
+    "retracted": "Draft answer withdrawn after a check"
   },
   "stepOverlay": {
     "emptyStep": "It is empty now.",

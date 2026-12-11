@@ -9,7 +9,16 @@ export type StepStatus =
   | "expired"
   | "forbidden"
   | "cancelled";
-export type StepKind = "tool_call" | "reasoning" | "file_transcribe";
+/**
+ * `retracted_text`: a streamed text block the backend withdrew (e.g. audit found
+ * a false claim). Same payload shape as `reasoning` (withdrawn text in `label`),
+ * but shown collapsed and never part of the answer.
+ */
+export type StepKind =
+  | "tool_call"
+  | "reasoning"
+  | "file_transcribe"
+  | "retracted_text";
 
 export type ToolDetails = {
   auditLogId?: string;
@@ -34,6 +43,8 @@ export interface AgentStep {
   failedGeneration?: FailedGeneration;
   isLast?: boolean;
   isNextReasoning?: boolean;
+  /** UI only: the owning message is still running (play enter animations). */
+  isLive?: boolean;
 }
 
 export type StreamEvent =
