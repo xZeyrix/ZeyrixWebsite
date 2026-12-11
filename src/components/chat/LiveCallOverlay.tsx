@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { useLiveCall } from "@/src/hooks/useLiveCall";
@@ -8,6 +8,29 @@ import WaveformIcon from "@/src/icons/waveform.svg";
 import MicroIcon from "@/src/icons/microphone.svg";
 import CloseIcon from "@/src/icons/close.svg";
 import PhoneIcon from "@/src/icons/phone.svg";
+
+const MOBILE_QUERY = "(max-width: 639px)";
+
+/** Matches Tailwind's `sm` breakpoint: below it the overlay is a bottom sheet. */
+function useIsMobile() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mql = window.matchMedia(MOBILE_QUERY);
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false,
+  );
+}
+
+/**
+ * Backdrop and sheet share one curve and duration, so the dim and the sheet
+ * move together (an iOS-style sheet curve: quick start, soft landing).
+ */
+const SHEET_TRANSITION = { duration: 0.34, ease: [0.32, 0.72, 0, 1] } as const;
+const SHEET_EXIT_TRANSITION = { duration: 0.24, ease: [0.4, 0, 1, 1] } as const;
+const DESKTOP_BACKDROP_TRANSITION = { duration: 0.25, ease: "easeOut" } as const;
 
 type LiveCallOverlayProps = {
   open: boolean;
@@ -26,6 +49,7 @@ export function LiveCallOverlay({
     chatId,
   });
   const listRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
 
   // Stop only when overlay fully closes — never auto-start
   useEffect(() => {
@@ -69,20 +93,26 @@ export function LiveCallOverlay({
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
-          className="fixed inset-0 z-100 flex items-end sm:items-center justify-center px-0 sm:px-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
+        // No opacity animation on the wrapper: backdrop and dialog animate on
+        // their own so the dim is never delayed by (or multiplied with) a fade.
+        <motion.div className="fixed inset-0 z-100 flex items-end sm:items-center justify-center px-0 sm:px-4">
           <motion.button
             type="button"
             aria-label="Close backdrop"
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              transition: isMobile
+                ? SHEET_TRANSITION
+                : DESKTOP_BACKDROP_TRANSITION,
+            }}
+            exit={{
+              opacity: 0,
+              transition: isMobile
+                ? SHEET_EXIT_TRANSITION
+                : DESKTOP_BACKDROP_TRANSITION,
+            }}
             onClick={handleClose}
           />
 
@@ -98,10 +128,33 @@ export function LiveCallOverlay({
               max-h-[min(92dvh,680px)]
               backdrop-blur-xl
             "
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 24, opacity: 0, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            // Mobile: slide in from / out to the bottom edge, fully opaque.
+            // Desktop: unchanged spring with fade + scale.
+            initial={
+              isMobile
+                ? { y: "100%" }
+                : { y: 40, opacity: 0, scale: 0.98 }
+            }
+            animate={
+              isMobile
+                ? { y: 0, transition: SHEET_TRANSITION }
+                : {
+                    y: 0,
+                    opacity: 1,
+                    scale: 1,
+                    transition: { type: "spring", stiffness: 380, damping: 32 },
+                  }
+            }
+            exit={
+              isMobile
+                ? { y: "100%", transition: SHEET_EXIT_TRANSITION }
+                : {
+                    y: 24,
+                    opacity: 0,
+                    scale: 0.98,
+                    transition: { type: "spring", stiffness: 380, damping: 32 },
+                  }
+            }
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border/80 shrink-0">
