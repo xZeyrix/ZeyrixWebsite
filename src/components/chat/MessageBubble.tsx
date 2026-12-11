@@ -21,6 +21,7 @@ import { MarkdownMessage } from "./MarkdownMessage";
 import { AssistantContent, stripFileTags } from "./AssistantContent";
 import { CopyButton } from "./Buttons";
 import { Step } from "./AgentStep";
+import { StepGroup, groupSteps } from "./StepGroup";
 import { ApprovalCard } from "./ApprovalCard";
 import { _Translator } from "next-intl";
 import { useConnection } from "../auth/ConnectionContext";
@@ -321,6 +322,8 @@ export function MessageBubble({
       ? formatDuration(processingSeconds * 1000, t)
       : "-";
 
+  const stepItems = groupSteps(steps);
+
   // Step count is only shown once the work is finished (not while it runs).
   const stepCount = steps.filter(
     (s) => s.kind !== "reasoning" && s.kind !== "retracted_text",
@@ -403,16 +406,31 @@ export function MessageBubble({
                       }
                   `}
                 >
-                  {steps.map((step, index) => (
-                    <Step
-                      key={step.id}
-                      {...step}
-                      isLast={index === steps.length - 1}
-                      isNextReasoning={steps.at(index+1)?.kind === "reasoning"}
-                    isLive={status === "pending"}
+                  {stepItems.map((item, index) => {
+                  const isLast = index === stepItems.length - 1;
+                  const nextItem = stepItems[index + 1];
+                  const isNextReasoning =
+                    nextItem?.type === "step" &&
+                    nextItem.step.kind === "reasoning";
+
+                  return item.type === "group" ? (
+                    <StepGroup
+                      key={`group-${item.steps[0]!.id}`}
+                      steps={item.steps}
+                      isLast={isLast}
+                      isNextReasoning={isNextReasoning}
                     />
-                  ))}
-                  {streamingReasoning && (
+                  ) : (
+                    <Step
+                      key={item.step.id}
+                      {...item.step}
+                      isLast={isLast}
+                      isNextReasoning={isNextReasoning}
+                      isLive={status === "pending"}
+                    />
+                  );
+                })}
+                {streamingReasoning && (
                     // Marks the text block that is streaming right now: auto-scroll
                     // stops before its top edge leaves the screen.
                     <div data-stream-block>
