@@ -3,23 +3,12 @@
 import { useEffect, useRef } from "react";
 import type { Message } from "../types/chat";
 import { isChatStreaming } from "./chatStreamStore";
-import { subscribeToChatTask } from "../lib/chatTaskStream";
+import {
+  hasFinishedExecutionForRun as hasExecutionForRun,
+  subscribeToChatTask,
+} from "../lib/chatTaskStream";
 
 const POLL_MS = 10_000;
-
-function hasExecutionForRun(
-  messages: Message[],
-  nextRunAt: string | null | undefined,
-): boolean {
-  if (!nextRunAt) return false;
-  const runAtMs = new Date(nextRunAt).getTime();
-  if (Number.isNaN(runAtMs)) return false;
-  return messages.some((m) => {
-    const created = new Date(m.createdAt).getTime();
-    if (Number.isNaN(created)) return false;
-    return created >= runAtMs;
-  });
-}
 
 /**
  * Poll subscribe_to_task only for the currently open scheduled task.
@@ -29,7 +18,8 @@ function hasExecutionForRun(
  *   (otherwise empty messages look like "no execution yet" → false subscribe)
  * - Immediate attempt once messages are ready, then every 10s
  * - Abort in-flight subscribe when switching tasks / unmounting
- * - Skip if an execution already exists with createdAt >= nextRunAt
+ * - Skip if a finished execution already exists with createdAt >= nextRunAt
+ *   (a pending assistant message is the live run and must be subscribed to)
  */
 export function useOpenTaskPoll({
   taskId,

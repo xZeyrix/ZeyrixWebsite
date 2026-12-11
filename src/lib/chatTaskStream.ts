@@ -377,6 +377,24 @@ function mergeAttachments(
   return Array.from(map.values());
 }
 
+/**
+ * True when an assistant message created at/after `nextRunAt` has already
+ * left the `pending` state. Pending messages are the live run, not a result.
+ */
+export function hasFinishedExecutionForRun(
+  messages: Message[],
+  nextRunAt: string | null | undefined,
+): boolean {
+  if (!nextRunAt) return false;
+  const runAtMs = new Date(nextRunAt).getTime();
+  if (Number.isNaN(runAtMs)) return false;
+  return messages.some((m) => {
+    if (m.role !== "assistant" || m.status === "pending") return false;
+    const created = new Date(m.createdAt).getTime();
+    return !Number.isNaN(created) && created >= runAtMs;
+  });
+}
+
 /** Prevent parallel subscribe storms for the same conversation */
 const subscribeInFlight = new Set<string>();
 
@@ -485,20 +503,13 @@ export async function subscribeToChatTask(
     // ignore preload errors; stream will still start
   }
 
-  // If this scheduled run already has an execution, do not open a stream.
-  if (options.nextRunAt) {
-    const runAtMs = new Date(options.nextRunAt).getTime();
-    if (!Number.isNaN(runAtMs)) {
-      const alreadyExecuted = initialMessages.some((m) => {
-        const created = new Date(m.createdAt).getTime();
-        return !Number.isNaN(created) && created >= runAtMs;
-      });
-      if (alreadyExecuted) {
-        subscribeInFlight.delete(conversationId);
-        options.signal?.removeEventListener("abort", onExternalAbort);
-        return "already_executed";
-      }
-    }
+  // If this scheduled run already has a finished execution, do not open a
+  // stream. A still-pending assistant message is the run itself (the backend
+  // creates it as soon as the run starts) - that is what we subscribe to.
+  if (hasFinishedExecutionForRun(initialMessages, options.nextRunAt)) {
+    subscribeInFlight.delete(conversationId);
+    options.signal?.removeEventListener("abort", onExternalAbort);
+    return "already_executed";
   }
 
   let last = initialMessages[initialMessages.length - 1];
@@ -522,7 +533,14 @@ export async function subscribeToChatTask(
   // Exception: forceRunning (isTaskRunning from list API) — user already
   // decided; objects may still lag as approval_required until stream updates.
   if (last?.role === "assistant" && last.status === "approval_required") {
-    if (!options.forceRunning) {
+    // Still waiting for the user's decision: there is no running task to
+    // subscribe to, even if the server flag says otherwise.
+    const waitingForUser = last.steps?.some(
+      (step) =>
+        step.status === "awaiting_approval" &&
+        step.approvalDetails?.status === "pending",
+    );
+    if (!options.forceRunning || waitingForUser) {
       subscribeInFlight.delete(conversationId);
       options.signal?.removeEventListener("abort", onExternalAbort);
       notifyTaskRunning(conversationId, false);

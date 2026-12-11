@@ -21,7 +21,6 @@ import {
 } from "./chatStreamStore";
 import {
   resubscribeRunningTasks,
-  subscribeToChatTask,
 } from "../lib/chatTaskStream";
 
 function normalizeConversation(raw: any): Conversation {
@@ -149,42 +148,6 @@ export function useChats() {
 
     loadConversations();
   }, [state, auth, markTaskRunning, refreshTasks]);
-
-  useEffect(() => {
-    function onVisibility() {
-      if (document.visibilityState !== "visible") return;
-
-      const resubscribe = (
-        items: Conversation[],
-        kind: ConversationKind,
-      ) => {
-        for (const item of items) {
-          if (item.isTaskRunning && !isChatStreaming(item.id)) {
-            void subscribeToChatTask(item.id, kind, {
-              forceRunning: true,
-              onEnded: (conversationId) => {
-                markTaskRunning(conversationId, false);
-                if (kind === "task") void refreshTasks();
-              },
-            });
-          }
-        }
-      };
-
-      setChats((prev) => {
-        resubscribe(prev, "chat");
-        return prev;
-      });
-      setTasks((prev) => {
-        resubscribe(prev, "task");
-        return prev;
-      });
-    }
-
-    document.addEventListener("visibilitychange", onVisibility);
-    return () =>
-      document.removeEventListener("visibilitychange", onVisibility);
-  }, [markTaskRunning, refreshTasks]);
 
   const createChat = useCallback(
     async (
