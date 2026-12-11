@@ -182,7 +182,7 @@ export default function TelegramLoginButton({
           !BOT_ID ||
           (!isTelegramInAppBrowser() && !scriptLoaded)
         }
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2AABEE] px-5 py-3 text-sm font-medium text-foreground transition hover:bg-[#229ED9] disabled:cursor-not-allowed disabled:opacity-50 hover:cursor-pointer"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2AABEE] px-5 py-3 text-btn text-white transition-colors hover:bg-[#229ED9] disabled:cursor-not-allowed disabled:opacity-50 hover:cursor-pointer"
       >
         <TelegramIcon className="size-5" />
         {loading
