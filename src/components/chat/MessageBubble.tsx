@@ -376,7 +376,7 @@ export function MessageBubble({
                     overflow-hidden
                     ${
                       isStepsExtended
-                        ? "max-h-250 opacity-100 transition-all duration-300 ease-out"
+                        ? `${status === "pending" ? "max-h-none" : "max-h-250"} opacity-100 transition-all duration-300 ease-out`
                         : "max-h-0 opacity-0 transition-[max-height] duration-100"
                     }
                 `}
@@ -390,13 +390,17 @@ export function MessageBubble({
                   />
                 ))}
                 {streamingReasoning && (
-                  <Step
-                    id="streaming-reasoning"
-                    kind="reasoning"
-                    status="in_progress"
-                    label={streamingReasoning}
-                    isLast
-                  />
+                  // Marks the text block that is streaming right now: auto-scroll
+                  // stops before its top edge leaves the screen.
+                  <div data-stream-block>
+                    <Step
+                      id="streaming-reasoning"
+                      kind="reasoning"
+                      status="in_progress"
+                      label={streamingReasoning}
+                      isLast
+                    />
+                  </div>
                 )}
               </div>
             </div>

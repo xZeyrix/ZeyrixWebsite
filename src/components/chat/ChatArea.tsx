@@ -4,9 +4,20 @@ import { useConnection } from "../auth/ConnectionContext";
 import { MessageBubble } from "./MessageBubble";
 import { LiveSessionCard } from "./LiveSessionCard";
 import MainLogo from "@/public/icons/logoMain.svg";
-import { useRef, useLayoutEffect, useEffect, useState } from "react";
+import {
+  useRef,
+  useLayoutEffect,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 import { useTranslations } from "next-intl";
 import { SetStateAction, Dispatch } from "react";
+
+/** Keep this much space above the first line of the streaming answer. */
+const ANSWER_TOP_MARGIN = 12;
+/** Scrolling back within this distance of the bottom resumes auto-scroll. */
+const REATTACH_DISTANCE = 24;
 
 type ChatAreaProps = {
   chatId?: string;
@@ -57,8 +68,15 @@ export function ChatArea({
   const contentRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const prevChatIdRef = useRef<string | undefined>(undefined);
-  const prevMessagesLenRef = useRef(0);
-  const shouldAutoScrollRef = useRef(true);
+  const prevUserCountRef = useRef(0);
+
+  /** The user wants the view to follow the active agent message. */
+  const attachedRef = useRef(true);
+  /** A finger is on the screen: never fight the user's own scrolling. */
+  const touchingRef = useRef(false);
+  const followRafRef = useRef<number | null>(null);
+  /** True while the last timeline item is a running agent message / live session. */
+  const followActiveRef = useRef(false);
 
   const pendingInstantScrollRef = useRef(false);
   const [isSettling, setIsSettling] = useState(false);
@@ -74,8 +92,80 @@ export function ChatArea({
     !showLoading && items.length === 0 && compactEmptyState;
   const showMessages = !showLoading && !showEmptyState;
 
+  const lastItem = items.at(-1);
+  followActiveRef.current = Boolean(
+    lastItem &&
+      (lastItem.kind === "live_session"
+        ? lastItem.status === "active"
+        : lastItem.role === "assistant" &&
+          (lastItem.status === "pending" ||
+            lastItem.status === "approval_required")),
+  );
+
+  /**
+   * Smoothly glide towards the follow target (never upwards). The target is the
+   * bottom of the chat, but capped so the top of the answer text currently being
+   * streamed never leaves the screen: long answers stay readable from their start.
+   */
+  const requestFollow = useCallback(() => {
+    if (followRafRef.current != null) return;
+
+    const step = () => {
+      followRafRef.current = null;
+      const container = containerRef.current;
+      if (
+        !container ||
+        !attachedRef.current ||
+        !followActiveRef.current ||
+        touchingRef.current ||
+        pendingInstantScrollRef.current
+      ) {
+        return;
+      }
+
+      const maxTop = container.scrollHeight - container.clientHeight;
+      let target = maxTop;
+
+      const lastEl = bottomRef.current?.previousElementSibling;
+      const answer =
+        lastEl?.querySelector<HTMLElement>("[data-stream-block]") ??
+        lastEl?.querySelector<HTMLElement>("[data-answer]");
+      if (answer) {
+        const answerTop =
+          answer.getBoundingClientRect().top -
+          container.getBoundingClientRect().top +
+          container.scrollTop;
+        target = Math.min(target, answerTop - ANSWER_TOP_MARGIN);
+      }
+
+      target = Math.floor(target);
+      const diff = target - container.scrollTop;
+      if (diff <= 0) return;
+
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const move = reduceMotion ? diff : Math.ceil(diff * 0.2);
+      container.scrollTop += move;
+
+      followRafRef.current = requestAnimationFrame(step);
+    };
+
+    followRafRef.current = requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (followRafRef.current != null) {
+        cancelAnimationFrame(followRafRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (shouldScroll) {
+      // Explicit "scroll to bottom" request (button / retry): resume following.
+      attachedRef.current = true;
       bottomRef.current?.scrollIntoView({
         behavior: "smooth",
         block: "end",
@@ -85,29 +175,92 @@ export function ChatArea({
     }
   }, [shouldScroll]);
 
+  // Track user intent: any upward gesture detaches auto-scroll, scrolling back
+  // to the bottom re-attaches it.
   useEffect(() => {
     if (!showMessages) return;
     const container = containerRef.current;
     if (!container) return;
 
-    function handleScroll() {
-      if (!container) return;
-      const distanceFromBottom =
-        container.scrollHeight - container.scrollTop - container.clientHeight;
-      shouldAutoScrollRef.current = distanceFromBottom < 150;
+    let lastTop = container.scrollTop;
+    let touchY = 0;
+
+    const detach = () => {
+      attachedRef.current = false;
+    };
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+
+      if (distanceFromBottom < REATTACH_DISTANCE && scrollTop >= lastTop) {
+        attachedRef.current = true;
+      }
+      lastTop = scrollTop;
 
       setCloseToBottom(distanceFromBottom < 150);
-    }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0) detach();
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      touchingRef.current = true;
+      touchY = e.touches[0]?.clientY ?? 0;
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]?.clientY ?? touchY;
+      // Finger moving down = content scrolling up.
+      if (y - touchY > 4) detach();
+      touchY = y;
+    };
+
+    const handleTouchEnd = () => {
+      touchingRef.current = false;
+    };
+
+    // Clicking the scrollbar itself (target is the container, not its content).
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.target === container) detach();
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "PageUp" && e.key !== "Home" && e.key !== "ArrowUp") return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) {
+        return;
+      }
+      detach();
+    };
 
     container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, [showMessages]);
+    container.addEventListener("wheel", handleWheel, { passive: true });
+    container.addEventListener("touchstart", handleTouchStart, { passive: true });
+    container.addEventListener("touchmove", handleTouchMove, { passive: true });
+    container.addEventListener("touchend", handleTouchEnd, { passive: true });
+    container.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+    container.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+      container.removeEventListener("wheel", handleWheel);
+      container.removeEventListener("touchstart", handleTouchStart);
+      container.removeEventListener("touchmove", handleTouchMove);
+      container.removeEventListener("touchend", handleTouchEnd);
+      container.removeEventListener("touchcancel", handleTouchEnd);
+      container.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+      touchingRef.current = false;
+    };
+  }, [showMessages, chatId]);
 
   useLayoutEffect(() => {
     if (prevChatIdRef.current === chatId) return;
     prevChatIdRef.current = chatId;
-    prevMessagesLenRef.current = 0;
-    shouldAutoScrollRef.current = true;
+    prevUserCountRef.current = 0;
+    attachedRef.current = true;
     pendingInstantScrollRef.current = true;
 
     setIsSettling(true);
@@ -119,14 +272,13 @@ export function ChatArea({
     const container = containerRef.current;
     if (!container) return;
 
-    const isChatSwitch = pendingInstantScrollRef.current;
-    prevMessagesLenRef.current = items.length;
+    const userCount = items.filter(
+      (i) => i.kind !== "live_session" && i.role === "user",
+    ).length;
+    const prevUserCount = prevUserCountRef.current;
+    prevUserCountRef.current = userCount;
 
-    // Stick to bottom on content updates (new messages, step/text growth)
-    // unless the user scrolled away (>150px from bottom).
-    if (!isChatSwitch && !shouldAutoScrollRef.current) return;
-
-    if (isChatSwitch) {
+    if (pendingInstantScrollRef.current) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (!containerRef.current) return;
@@ -140,28 +292,35 @@ export function ChatArea({
           });
         });
       });
-    } else {
-      bottomRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "end",
-      });
+      return;
     }
-  }, [items, showMessages, chatId]);
 
-  // Observe the message list height so step/text growth triggers stick-to-bottom
-  // even when React batches updates without a new `items` reference edge case.
+    // The user just sent a new message (it is at the very end of the timeline):
+    // jump to it and start following the upcoming answer.
+    const lastUserIndex = items.findLastIndex(
+      (i) => i.kind !== "live_session" && i.role === "user",
+    );
+    if (userCount > prevUserCount && lastUserIndex >= items.length - 2) {
+      attachedRef.current = true;
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      return;
+    }
+
+    // Only the active (last) agent message drives auto-scroll.
+    requestFollow();
+  }, [items, showMessages, chatId, requestFollow]);
+
+  // Streaming text / steps grow the content without necessarily producing a new
+  // `items` identity per frame; follow those height changes too.
   useEffect(() => {
     if (!showMessages) return;
     const content = contentRef.current;
     if (!content) return;
 
-    const ro = new ResizeObserver(() => {
-      if (!shouldAutoScrollRef.current) return;
-      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    });
+    const ro = new ResizeObserver(() => requestFollow());
     ro.observe(content);
     return () => ro.disconnect();
-  }, [showMessages, chatId]);
+  }, [showMessages, chatId, requestFollow]);
 
   const emptyTitleRef = useRef<string | null>(null);
   if (emptyTitleRef.current === null) {
@@ -219,7 +378,7 @@ export function ChatArea({
 
   const handleTryAgain = () => {
     pendingInstantScrollRef.current = true;
-    shouldAutoScrollRef.current = true;
+    attachedRef.current = true;
     setIsSettling(true);
     setIsVisible(false);
     reloadMessages();
@@ -229,7 +388,7 @@ export function ChatArea({
     <div
       ref={containerRef}
       key={chatId}
-      className="w-full h-full px-6 overflow-y-auto py-3 overflow-x-hidden"
+      className="w-full h-full px-6 overflow-y-auto pt-3 pb-0 overflow-x-hidden"
       style={{
         opacity: isVisible ? 1 : 0,
         transition: isSettling ? "none" : "opacity 90ms ease-out",
@@ -239,7 +398,7 @@ export function ChatArea({
       <div className="flex justify-center">
         <div
           ref={contentRef}
-          className="max-w-190 w-full flex flex-col gap-3 py-3"
+          className="max-w-190 w-full flex flex-col gap-3 pt-3 pb-1"
         >
           {items.map((item) => {
             if (item.kind === "live_session") {
@@ -261,7 +420,8 @@ export function ChatArea({
               />
             );
           })}
-          <div ref={bottomRef} />
+          {/* -mt-3 cancels the flex gap so this sentinel adds no extra space */}
+          <div ref={bottomRef} className="-mt-3" />
         </div>
       </div>
 
