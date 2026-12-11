@@ -186,7 +186,6 @@ export default function ChatClient({
             isTask ? (
               <TaskEmptyState
                 scheduleType={scheduleType}
-                nextRunAt={nextRunAt}
                 isActive={isActive}
                 isTaskRunning={Boolean(isTaskRunning)}
               />
