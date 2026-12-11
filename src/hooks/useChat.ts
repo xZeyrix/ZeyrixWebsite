@@ -26,6 +26,7 @@ import {
   getStreamMessages,
   isChatStreaming,
   notifyTaskRunning,
+  settleAwaitingApproval,
   startChatStream,
   subscribeChatStreams,
   updateChatStreamMessages,
@@ -501,15 +502,18 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
       try {
         while (true) {
           const { done, value } = await reader.read();
+          let lines: string[];
           if (done) {
-            break;
+            // The last event may arrive without a trailing newline.
+            buffer += decoder.decode();
+            if (buffer.trim()) buffer += "\n";
+            lines = buffer.split("\n");
+            buffer = "";
+          } else {
+            buffer += decoder.decode(value, { stream: true });
+            lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
           }
-
-          const chunk = decoder.decode(value, { stream: true });
-          buffer += chunk;
-
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
 
           for (const line of lines) {
             const trimmed = line.trim();
@@ -525,6 +529,8 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
             const event: StreamEvent = JSON.parse(data);
             onEvent(event);
           }
+
+          if (done) break;
         }
       } catch (err) {
         if (isAbortError(err)) throw err;
@@ -802,6 +808,9 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           });
         }
       } finally {
+        // Stream ended without `done` right after an approval request: settle
+        // as approval_required instead of leaving a never-finishing step.
+        if (!receivedTerminalEvent) settleAwaitingApproval(targetChatId);
         const finalMessages = getStreamMessages(targetChatId);
         if (finalMessages) {
           setOptimisticMessages(targetChatId, finalMessages);
@@ -1016,6 +1025,9 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           setError(fallbackText);
         }
       } finally {
+        // Stream ended without `done` right after an approval request: settle
+        // as approval_required instead of leaving a never-finishing step.
+        if (!receivedTerminalEvent) settleAwaitingApproval(targetChatId);
         const finalMessages = getStreamMessages(targetChatId);
         if (finalMessages) {
           setOptimisticMessages(targetChatId, finalMessages);

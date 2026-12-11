@@ -14,6 +14,7 @@ import {
   isChatStreaming,
   notifyTaskRunning,
   setLastStreamSnapshot,
+  settleAwaitingApproval,
   startChatStream,
   updateChatStreamMessages,
 } from "../hooks/chatStreamStore";
@@ -235,13 +236,18 @@ export async function streamAI(
     try {
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        buffer += chunk;
-
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
+        let lines: string[];
+        if (done) {
+          // The last event may arrive without a trailing newline.
+          buffer += decoder.decode();
+          if (buffer.trim()) buffer += "\n";
+          lines = buffer.split("\n");
+          buffer = "";
+        } else {
+          buffer += decoder.decode(value, { stream: true });
+          lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+        }
 
         for (const line of lines) {
           const trimmed = line.trim();
@@ -253,6 +259,8 @@ export async function streamAI(
           const event: StreamEvent = JSON.parse(data);
           onEvent(event);
         }
+
+        if (done) break;
       }
     } catch (err) {
       if (isAbortError(err)) throw err;
@@ -630,6 +638,9 @@ export async function subscribeToChatTask(
   } finally {
     subscribeInFlight.delete(conversationId);
     options.signal?.removeEventListener("abort", onExternalAbort);
+
+    // Stream closed on an approval request without a terminal event.
+    if (result !== "aborted") settleAwaitingApproval(conversationId);
 
     const live = getStreamMessages(conversationId);
     if (live?.length) {
