@@ -102,6 +102,21 @@ export function ChatArea({
             lastItem.status === "approval_required")),
   );
 
+  /** Keep the parent's "scroll to bottom" button state in sync with reality. */
+  const syncCloseToBottom = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    setCloseToBottom(distanceFromBottom < 150);
+  }, [setCloseToBottom]);
+
+  // The button state lives in the parent and outlives this component: reset it
+  // when this chat goes away so it never leaks into the next one.
+  useEffect(() => {
+    return () => setCloseToBottom(true);
+  }, [setCloseToBottom]);
+
   /**
    * Smoothly glide towards the follow target (never upwards). The target is the
    * bottom of the chat, but capped so the top of the answer text currently being
@@ -178,7 +193,10 @@ export function ChatArea({
   // Track user intent: any upward gesture detaches auto-scroll, scrolling back
   // to the bottom re-attaches it.
   useEffect(() => {
-    if (!showMessages) return;
+    if (!showMessages) {
+      setCloseToBottom(true);
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
 
@@ -198,7 +216,7 @@ export function ChatArea({
       }
       lastTop = scrollTop;
 
-      setCloseToBottom(distanceFromBottom < 150);
+      syncCloseToBottom();
     };
 
     const handleWheel = (e: WheelEvent) => {
@@ -254,7 +272,7 @@ export function ChatArea({
       window.removeEventListener("keydown", handleKeyDown);
       touchingRef.current = false;
     };
-  }, [showMessages, chatId]);
+  }, [showMessages, chatId, syncCloseToBottom]);
 
   useLayoutEffect(() => {
     if (prevChatIdRef.current === chatId) return;
@@ -286,6 +304,7 @@ export function ChatArea({
           containerRef.current.scrollTop = containerRef.current.scrollHeight;
           pendingInstantScrollRef.current = false;
           setIsSettling(false);
+          syncCloseToBottom();
 
           requestAnimationFrame(() => {
             setIsVisible(true);
@@ -317,10 +336,14 @@ export function ChatArea({
     const content = contentRef.current;
     if (!content) return;
 
-    const ro = new ResizeObserver(() => requestFollow());
+    const ro = new ResizeObserver(() => {
+      requestFollow();
+      syncCloseToBottom();
+    });
     ro.observe(content);
+    if (containerRef.current) ro.observe(containerRef.current);
     return () => ro.disconnect();
-  }, [showMessages, chatId, requestFollow]);
+  }, [showMessages, chatId, requestFollow, syncCloseToBottom]);
 
   const emptyTitleRef = useRef<string | null>(null);
   if (emptyTitleRef.current === null) {
