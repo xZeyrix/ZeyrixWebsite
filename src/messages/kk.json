@@ -248,7 +248,10 @@
     "failedGenerationNotice": "Агент провайдер ИИ қабылдамаған әрекетті орындауға тырысты.",
     "attemptedTool": "Қолданылған құрал",
     "attemptedParams": "Параметрлер",
-    "unknownTool": "Белгісіз құрал"
+    "unknownTool": "Белгісіз құрал",
+    "statusLabel": "Күйі",
+    "arguments": "Аргументтер",
+    "cancelled": "Тоқтатылды"
   },
   "userMessage": {
     "notSent": "Жіберілмеді",

@@ -248,7 +248,10 @@
     "failedGenerationNotice": "The agent attempted an action that was rejected by the AI provider.",
     "attemptedTool": "Attempted tool",
     "attemptedParams": "Attempted parameters",
-    "unknownTool": "Unknown tool"
+    "unknownTool": "Unknown tool",
+    "statusLabel": "Status",
+    "arguments": "Arguments",
+    "cancelled": "Cancelled"
   },
   "userMessage": {
     "notSent": "Not sent",

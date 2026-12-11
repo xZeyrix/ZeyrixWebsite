@@ -248,7 +248,10 @@
     "failedGenerationNotice": "Агент попытался выполнить действие, которое было отклонено ИИ провайдером.",
     "attemptedTool": "Попытался использовать",
     "attemptedParams": "С параметрами",
-    "unknownTool": "Неизвестный инструмент"
+    "unknownTool": "Неизвестный инструмент",
+    "statusLabel": "Статус",
+    "arguments": "Аргументы",
+    "cancelled": "Отменено"
   },
   "userMessage": {
     "notSent": "Не отправлено",

@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import ShieldAlertIcon from "@/src/icons/shield-alert.svg";
-import ArrowIcon from "@/src/icons/arrowBasic.svg";
 import type { AgentStep } from "@/src/types/chat";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { StepFrame } from "./StepFrame";
 
 /** How long the withdrawn text stays visible (struck through) before it folds. */
 const RETRACT_HOLD_MS = 900;
@@ -66,48 +66,19 @@ export function RetractedStep({
         }
         transition={FOLD}
       >
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((prev) => !prev)}
-          className="group flex w-full max-w-100 items-start gap-2 text-foreground-muted hover:cursor-pointer"
+        <StepFrame
+          icon={<ShieldAlertIcon className="size-3.5 text-warning" />}
+          // Same rule as tool steps: no connector into a reasoning block.
+          showLine={!isLast && !isNextReasoning}
+          label={t("retracted")}
+          expandable
+          open={open}
+          onToggle={() => setOpen((prev) => !prev)}
         >
-          <div className="relative flex w-3 shrink-0 flex-col items-center self-stretch">
-            <div className="relative z-10 mt-1 flex size-3 shrink-0 items-center justify-center bg-surface">
-              <ShieldAlertIcon className="size-3.5 text-warning" />
-            </div>
-            {/* Same rule as tool steps: no connector into a reasoning block. */}
-            {!isLast && !isNextReasoning && (
-              <div className="w-0.5 flex-1 -mb-1 bg-foreground-muted" />
-            )}
+          <div className="border-l-2 border-border pl-3 text-foreground-muted">
+            <MarkdownMessage text={label} />
           </div>
-
-          <div className="flex min-w-0 flex-1 items-center gap-2 pb-2">
-            <p className="min-w-0 truncate text-start text-body-sm group-hover:underline">
-              {t("retracted")}
-            </p>
-            <ArrowIcon
-              className={`size-2 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
-            />
-          </div>
-        </button>
-
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.div
-              key="text"
-              className="overflow-hidden"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.25 }}
-            >
-              <div className="mb-3 ml-5 border-l-2 border-border pl-3 text-foreground-muted">
-                <MarkdownMessage text={label} />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </StepFrame>
       </motion.div>
     </div>
   );
