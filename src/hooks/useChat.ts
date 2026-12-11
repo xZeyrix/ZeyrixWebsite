@@ -18,6 +18,7 @@ import { useConnection } from "../components/auth/ConnectionContext";
 import { apiFetch } from "../lib/api";
 import { AccessInfoModalStatus } from "../components/modals/accessInfo";
 import { cacheGeneratedFileIds } from "../lib/FileCache";
+import { mergeStep, mergeStepList } from "../lib/stepMerge";
 import {
   abortChatStream,
   endChatStream,
@@ -584,7 +585,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           const nextSteps =
             existingIdx >= 0
               ? steps.map((s, i) =>
-                  i === existingIdx ? { ...s, ...newStep } : s,
+                  i === existingIdx ? mergeStep(s, newStep) : s,
                 )
               : [...steps, newStep];
 
@@ -605,13 +606,12 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           ...message,
           steps: (message.steps ?? []).map((step) =>
             step.id === event.id
-              ? {
-                  ...step,
+              ? mergeStep(step, {
                   status: event.status,
                   approvalDetails: event.approvalDetails,
                   toolDetails: event.toolDetails,
                   failedGeneration: event.failedGeneration,
-                }
+                })
               : step,
           ),
         }));
@@ -630,7 +630,9 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           status: event.status,
           text: event.content,
           streamingReasoning: undefined,
-          steps: event.steps ?? message.steps,
+          steps: event.steps
+            ? mergeStepList(message.steps, event.steps)
+            : message.steps,
           processingSeconds:
             (message.processingSeconds ?? 0) +
             event.processingSeconds,

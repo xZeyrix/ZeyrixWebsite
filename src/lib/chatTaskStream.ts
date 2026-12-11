@@ -7,6 +7,7 @@ import {
 } from "../types/chat";
 import { apiFetch, apiUrl } from "./api";
 import { cacheGeneratedFileIds } from "./FileCache";
+import { mergeStep, mergeStepList } from "./stepMerge";
 import {
   abortChatStream,
   endChatStream,
@@ -83,7 +84,7 @@ export function applyStreamEvent(
         const nextSteps =
           existingIdx >= 0
             ? steps.map((s, i) =>
-                i === existingIdx ? { ...s, ...newStep } : s,
+                i === existingIdx ? mergeStep(s, newStep) : s,
               )
             : [...steps, newStep];
 
@@ -104,13 +105,12 @@ export function applyStreamEvent(
         ...message,
         steps: (message.steps ?? []).map((step) =>
           step.id === event.id
-            ? {
-                ...step,
+            ? mergeStep(step, {
                 status: event.status,
                 approvalDetails: event.approvalDetails,
                 toolDetails: event.toolDetails,
                 failedGeneration: event.failedGeneration,
-              }
+              })
             : step,
         ),
       }));
@@ -131,7 +131,9 @@ export function applyStreamEvent(
         text: event.content,
         streamingReasoning: undefined,
         // done всегда несёт полный список шагов после переподписки
-        steps: event.steps ?? message.steps ?? [],
+        steps: event.steps
+          ? mergeStepList(message.steps, event.steps)
+          : (message.steps ?? []),
         processingSeconds:
           (message.processingSeconds ?? 0) + event.processingSeconds,
         attachments: mergeAttachments(
