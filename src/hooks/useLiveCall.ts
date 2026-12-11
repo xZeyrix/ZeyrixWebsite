@@ -25,22 +25,38 @@ type UseLiveCallOptions = {
 };
 
 /**
- * Live transcription APIs send either:
- * - deltas: "При" + "вет" + "!"
- * - cumulative snapshots: "При" → "Привет" → "Привет!"
- * - occasional exact duplicates of the final phrase
- * Blind prev+incoming causes "Привет!Привет!".
+ * Chunks shorter than this are always treated as real deltas. Dedupe heuristics
+ * on tiny chunks drop legitimate text ("ха" + "ха", "а" after "...а").
+ */
+const MIN_DEDUPE_LENGTH = 8;
+
+/**
+ * Live transcription APIs send mostly deltas: "При" + "вет" + " мир" + "!".
+ * Whitespace is part of the delta (tokens carry their leading space), so the
+ * chunk must be appended verbatim — never trimmed. Emptiness is checked on a
+ * trimmed *copy* only.
+ *
+ * Occasionally a provider re-sends a cumulative snapshot or an exact duplicate
+ * of a long phrase; that is detected only for chunks long enough to be
+ * unambiguous.
  */
 function mergeTranscript(prev: string, incoming: string): string {
-  const next = incoming.trimStart();
-  if (!next) return prev;
-  if (!prev) return next.trim();
-  if (next === prev) return prev;
-  if (next.startsWith(prev)) return next;
-  if (prev.startsWith(next)) return prev;
-  if (prev.endsWith(next)) return prev;
-  // Real delta chunk
-  return `${prev}${next}`;
+  if (!incoming || !incoming.trim()) {
+    // Whitespace-only chunk: keep it between words, but never lead with it.
+    return prev && incoming ? `${prev}${incoming}` : prev;
+  }
+
+  // Leading whitespace of the very first chunk is meaningless in a turn.
+  if (!prev) return incoming.trimStart();
+
+  if (incoming.trim().length >= MIN_DEDUPE_LENGTH) {
+    if (incoming === prev) return prev;
+    if (incoming.startsWith(prev)) return incoming;
+    if (prev.startsWith(incoming)) return prev;
+    if (prev.endsWith(incoming)) return prev;
+  }
+
+  return `${prev}${incoming}`;
 }
 
 function appendOrUpdateTurn(
