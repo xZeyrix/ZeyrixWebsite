@@ -161,6 +161,22 @@ function UserMessage({
   );
 }
 
+/**
+ * The backend may deliver a stopped generation as plain text with a status
+ * other than "error" (e.g. the final event after a cancel). Detect the payload
+ * itself so the stopped UI is shown instead of the raw JSON.
+ */
+function isStoppedPayload(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return false;
+  try {
+    const code = JSON.parse(trimmed)?.error_code;
+    return code === "STOPPED_BY_USER" || code === "CLIENT_DISCONNECTED";
+  } catch {
+    return false;
+  }
+}
+
 function adaptText(text: string, status: string, t: _Translator<Record<string, any>>): [string, string | null] {
   if (status !== "error") {
     return [text, null];
@@ -279,7 +295,7 @@ export function MessageBubble({
   setShouldScroll,
   notSent,
   role,
-  status,
+  status: rawStatus,
   text,
   attachments,
   steps,
@@ -290,6 +306,12 @@ export function MessageBubble({
   showRunTime,
   id,
 }: Message) {
+  const status: Message["status"] =
+    role === "assistant" &&
+    rawStatus !== "approval_required" &&
+    isStoppedPayload(text)
+      ? "error"
+      : rawStatus;
   const t = useTranslations("agentSteps");
   const locale = useLocale();
   const system_messages_t = useTranslations("systemMessages");
@@ -301,6 +323,8 @@ export function MessageBubble({
   useEffect(() => {
     setIsStepsExtended(status === "pending");
   }, [status]);
+  // Bumped on every manual open so tool steps and groups remount collapsed.
+  const [stepsResetKey, setStepsResetKey] = useState(0);
   steps = steps ? steps : [];
   const lastAwaitingStep = [...steps]
     .reverse()
@@ -375,6 +399,7 @@ export function MessageBubble({
                   `}
                   onClick={() => {
                     if (status !== "pending") {
+                      if (!isStepsExtended) setStepsResetKey((k) => k + 1);
                       setIsStepsExtended((prev) => !prev);
                     }
                   }}
@@ -396,16 +421,13 @@ export function MessageBubble({
                 </div>
 
                 <div
+                  aria-hidden={!isStepsExtended}
                   className={`
-                      flex flex-col relative
-                      overflow-hidden
-                      ${
-                        isStepsExtended
-                          ? `${status === "pending" ? "max-h-none" : "max-h-250"} opacity-100 transition-all duration-300 ease-out`
-                          : "max-h-0 opacity-0 transition-[max-height] duration-100"
-                      }
+                      grid transition-[grid-template-rows,opacity] duration-300 ease-out
+                      ${isStepsExtended ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}
                   `}
                 >
+                <div className="flex min-h-0 flex-col relative overflow-hidden" key={stepsResetKey}>
                   {stepItems.map((item, index) => {
                   const isLast = index === stepItems.length - 1;
                   const nextItem = stepItems[index + 1];
@@ -443,6 +465,7 @@ export function MessageBubble({
                       />
                     </div>
                   )}
+                </div>
                 </div>
               </div>
 
