@@ -12,7 +12,7 @@ import {
   useCallback,
 } from "react";
 import { useTranslations } from "next-intl";
-import { SetStateAction, Dispatch } from "react";
+import { SetStateAction, Dispatch, ReactNode } from "react";
 
 /** Keep this much space above the first line of the streaming answer. */
 const ANSWER_TOP_MARGIN = 12;
@@ -42,6 +42,10 @@ type ChatAreaProps = {
   setCloseToBottom: Dispatch<SetStateAction<boolean>>;
   setShouldScroll: Dispatch<SetStateAction<boolean>>;
   reloadMessages: () => void;
+  /** Rendered (centered) instead of the list while there are no items. */
+  emptyState?: ReactNode;
+  /** Show the start time above agent messages (scheduled task executions). */
+  showRunTime?: boolean;
 };
 
 export function ChatArea({
@@ -58,6 +62,8 @@ export function ChatArea({
   setCloseToBottom,
   setShouldScroll,
   reloadMessages,
+  emptyState,
+  showRunTime,
 }: ChatAreaProps) {
   const t = useTranslations("chatArea");
 
@@ -91,6 +97,10 @@ export function ChatArea({
   const showEmptyState =
     !showLoading && items.length === 0 && compactEmptyState;
   const showMessages = !showLoading && !showEmptyState;
+  const showCustomEmpty =
+    showMessages && items.length === 0 && !error && Boolean(emptyState);
+  /** The scrollable list is actually mounted. */
+  const listMounted = showMessages && !showCustomEmpty;
 
   const lastItem = items.at(-1);
   followActiveRef.current = Boolean(
@@ -193,7 +203,7 @@ export function ChatArea({
   // Track user intent: any upward gesture detaches auto-scroll, scrolling back
   // to the bottom re-attaches it.
   useEffect(() => {
-    if (!showMessages) {
+    if (!listMounted) {
       setCloseToBottom(true);
       return;
     }
@@ -272,7 +282,7 @@ export function ChatArea({
       window.removeEventListener("keydown", handleKeyDown);
       touchingRef.current = false;
     };
-  }, [showMessages, chatId, syncCloseToBottom]);
+  }, [listMounted, chatId, syncCloseToBottom]);
 
   useLayoutEffect(() => {
     if (prevChatIdRef.current === chatId) return;
@@ -286,7 +296,7 @@ export function ChatArea({
   }, [chatId]);
 
   useLayoutEffect(() => {
-    if (!showMessages) return;
+    if (!listMounted) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -327,12 +337,12 @@ export function ChatArea({
 
     // Only the active (last) agent message drives auto-scroll.
     requestFollow();
-  }, [items, showMessages, chatId, requestFollow]);
+  }, [items, listMounted, chatId, requestFollow]);
 
   // Streaming text / steps grow the content without necessarily producing a new
   // `items` identity per frame; follow those height changes too.
   useEffect(() => {
-    if (!showMessages) return;
+    if (!listMounted) return;
     const content = contentRef.current;
     if (!content) return;
 
@@ -343,7 +353,7 @@ export function ChatArea({
     ro.observe(content);
     if (containerRef.current) ro.observe(containerRef.current);
     return () => ro.disconnect();
-  }, [showMessages, chatId, requestFollow, syncCloseToBottom]);
+  }, [listMounted, chatId, requestFollow, syncCloseToBottom]);
 
   const emptyTitleRef = useRef<string | null>(null);
   if (emptyTitleRef.current === null) {
@@ -386,6 +396,14 @@ export function ChatArea({
             </div>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (showCustomEmpty) {
+    return (
+      <div className="flex h-full w-full items-center justify-center px-6">
+        {emptyState}
       </div>
     );
   }
@@ -440,6 +458,7 @@ export function ChatArea({
                 applyToolUse={applyToolUse}
                 retrySendMessage={retrySendMessage}
                 setShouldScroll={setShouldScroll}
+                showRunTime={showRunTime}
               />
             );
           })}

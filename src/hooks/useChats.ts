@@ -46,6 +46,7 @@ function normalizeConversation(raw: any): Conversation {
     isTaskRunning: Boolean(raw.isTaskRunning ?? raw.is_task_running ?? false),
     scheduleType,
     nextRunAt,
+    isActive: Boolean(raw.isActive ?? raw.is_active ?? true),
   };
 }
 

@@ -6,9 +6,7 @@ import { usePathname } from "next/navigation";
 import RenameIcon from "@/src/icons/rename.svg";
 import DeleteIcon from "@/src/icons/delete.svg";
 import { useState, useRef, useEffect } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import { format } from "date-fns";
-import { getDateFnsLocale } from "@/src/lib/date-fns-locale";
+import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import {
   clearConversationRoute,
@@ -50,34 +48,12 @@ type GroupedChats = {
 
 type AIChatProps = Conversation & GlobalProps;
 
-function formatNextRunAt(nextRunAt: string, locale: string): string {
-  try {
-    const date = new Date(nextRunAt);
-    if (Number.isNaN(date.getTime())) return nextRunAt;
-    const dfLocale = getDateFnsLocale(locale);
-    const now = new Date();
-    const isSameDay =
-      date.getFullYear() === now.getFullYear() &&
-      date.getMonth() === now.getMonth() &&
-      date.getDate() === now.getDate();
-    if (isSameDay) {
-      return format(date, "HH:mm", { locale: dfLocale });
-    }
-    const isSameYear = date.getFullYear() === now.getFullYear();
-    return format(date, isSameYear ? "d MMM HH:mm" : "d MMM yyyy HH:mm", {
-      locale: dfLocale,
-    });
-  } catch {
-    return nextRunAt;
-  }
-}
-
 function AIChat({
   id,
   title,
   isTaskRunning,
   scheduleType,
-  nextRunAt,
+  isActive = true,
   kind,
   renameConversation,
   deleteConversation,
@@ -85,7 +61,6 @@ function AIChat({
 }: AIChatProps) {
   const t = useTranslations("chat");
   const tSidebar = useTranslations("sidebarChats");
-  const locale = useLocale();
   const pathname = usePathname();
   const route = useChatRoute(pathname);
   const isSelected = route?.id === id && route.kind === kind;
@@ -186,7 +161,13 @@ function AIChat({
           />
         ) : (
           <div className="flex flex-col min-w-0 flex-1 gap-0.5 pr-1">
-            <p className="truncate text-body-sm text-foreground-secondary flex items-center gap-2 min-w-0">
+            <p
+              className={`truncate text-body-sm flex items-center gap-2 min-w-0 ${
+                kind === "task" && !isActive
+                  ? "text-foreground-muted"
+                  : "text-foreground-secondary"
+              }`}
+            >
               {isGenerating && !isSelected && (
                 <span
                   className="relative flex size-2 shrink-0"
@@ -199,24 +180,11 @@ function AIChat({
               )}
               <span className="truncate">{chatTitle}</span>
             </p>
-            {kind === "task" && (scheduleType || nextRunAt) && (
-              <p className="truncate text-caption text-foreground-muted pl-0 flex items-center gap-1.5 min-w-0">
-                {scheduleType && (
-                  <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground-muted">
-                    {scheduleType === "recurring"
-                      ? tSidebar("scheduleRecurring")
-                      : tSidebar("scheduleOnce")}
-                  </span>
-                )}
-                {nextRunAt && (
-                  <span className="truncate">
-                    {isGenerating
-                      ? tSidebar("runningNow")
-                      : tSidebar("nextRun", {
-                          time: formatNextRunAt(nextRunAt, locale),
-                        })}
-                  </span>
-                )}
+            {kind === "task" && scheduleType && (
+              <p className="truncate text-caption text-foreground-muted">
+                {scheduleType === "recurring"
+                  ? tSidebar("scheduleRecurring")
+                  : tSidebar("scheduleOnce")}
               </p>
             )}
           </div>

@@ -32,9 +32,7 @@
     "emptyChats": "No chats yet.",
     "emptyTasks": "No scheduled tasks yet.",
     "scheduleOnce": "Once",
-    "scheduleRecurring": "Recurring",
-    "nextRun": "Next: {time}",
-    "runningNow": "Running…"
+    "scheduleRecurring": "Recurring"
   },
   "sidebarFooter": {
     "guest": "Guest",
@@ -216,7 +214,9 @@
     "get_tools_error": "Failed to retrieve additional tools",
     "get_tools_denied": "You denied access to additional tools",
     "get_tools_forbidden": "Access to additional tools was blocked",
-    "get_tools_cancelled": "Retrieving additional tools was cancelled"
+    "get_tools_cancelled": "Retrieving additional tools was cancelled",
+    "steps": "{count, plural, one {# step} other {# steps}}",
+    "startedAt": "Started {time}"
   },
   "stepOverlay": {
     "emptyStep": "It is empty now.",
@@ -719,10 +719,24 @@
     "button": "Try again"
   },
   "taskPanel": {
-    "readOnlyHint": "This is a scheduled task. Message input is disabled.",
-    "runningHint": "A run is currently in progress.",
-    "cancelTask": "Cancel run",
-    "cancelling": "Cancelling…"
+    "once": "One-time task",
+    "recurring": "Recurring task",
+    "runningNow": "Running now",
+    "nextRun": "Next run: {time}",
+    "scheduled": "Scheduled",
+    "startingSoon": "Starting any moment",
+    "stop": "Stop run",
+    "stopping": "Stopping…",
+    "inactive": "Inactive",
+    "inactiveOnce": "This one-time task has already run and won't run again.",
+    "inactiveRecurring": "This task is inactive and won't run again.",
+    "emptyTitle": "No runs yet",
+    "emptyRunningTitle": "The first run is in progress",
+    "emptyRunningText": "Results will appear here as soon as the agent is done.",
+    "emptyScheduledText": "The first run starts",
+    "emptyNoTimeText": "The first run will start on schedule.",
+    "emptyInactiveTitle": "This task never ran",
+    "emptyInactiveText": "It was deactivated before its first run and won't run."
   },
   "liveCall": {
     "title": "Voice call",

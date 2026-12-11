@@ -162,6 +162,8 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
                   conversationKind={route?.kind ?? "chat"}
                   isTaskRunning={currentConversation?.isTaskRunning}
                   nextRunAt={currentConversation?.nextRunAt}
+                  scheduleType={currentConversation?.scheduleType}
+                  isActive={currentConversation?.isActive}
                   onTaskStreamEnded={() => {
                     void refreshTasks();
                   }}

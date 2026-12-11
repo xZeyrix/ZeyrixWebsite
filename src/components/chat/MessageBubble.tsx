@@ -16,6 +16,7 @@ import { useState, useEffect, useRef, SetStateAction } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { format } from "date-fns";
 import { getDateFnsLocale } from "@/src/lib/date-fns-locale";
+import { formatTaskDateTime } from "@/src/lib/taskTime";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { AssistantContent, stripFileTags } from "./AssistantContent";
 import { CopyButton } from "./Buttons";
@@ -285,9 +286,11 @@ export function MessageBubble({
   processingSeconds,
   streamingReasoning,
   pendingSkeleton,
+  showRunTime,
   id,
 }: Message) {
   const t = useTranslations("agentSteps");
+  const locale = useLocale();
   const system_messages_t = useTranslations("systemMessages");
 
   const time = formatMessageTime(createdAt);
@@ -318,6 +321,15 @@ export function MessageBubble({
       ? formatDuration(processingSeconds * 1000, t)
       : "-";
 
+  // Step count is only shown once the work is finished (not while it runs).
+  const stepCount = steps.filter((s) => s.kind !== "reasoning").length;
+  const workedLabel = [
+    `${t("worked")} ${workedFor}`,
+    stepCount > 0 ? t("steps", { count: stepCount }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const [adaptedText, errorCode] = adaptText(text, status, system_messages_t);
   // Skeleton only while reconnecting to a running task (pendingSkeleton flag),
   // never on a normal send where optimistic pending has no steps yet.
@@ -334,135 +346,144 @@ export function MessageBubble({
 
     case "assistant":
       return (
-        <div className="flex justify-start min-w-0">
-          <div className={`
-            py-3 rounded-t-[20px] rounded-br-[20px] rounded-bl-sm w-full flex flex-col gap-1 min-w-0
-            ${status === "error" && errorCode !== "STOPPED_BY_USER" && errorCode !== "CLIENT_DISCONNECTED" && "border border-error pl-5"}
-            ${status === "error" && (errorCode === "STOPPED_BY_USER" || errorCode === "CLIENT_DISCONNECTED") && "border border-border pl-5"}
-          `}>
-            <div className="flex flex-col gap-2">
-              <div
-                className={`
-                    flex flex-row items-center gap-2 w-fit text-foreground-muted
-                    ${(steps.length > 0 && status !== "pending") && "hover:cursor-pointer hover:text-foreground-secondary"}
-                `}
-                onClick={() => {
-                  if (status !== "pending") {
-                    setIsStepsExtended((prev) => !prev);
-                  }
-                }}
-              >
-                {status === "pending" ? (
-                  <p className="text-caption">
-                    {t("working")} {workDuration}
-                  </p>
-                ) : status === "approval_required" ? (
-                  <p className="text-caption">{t("awaiting")}</p>
-                ) : status === "cancelled" ? (
-                  <p className="text-caption">{t("cancelled")}</p>
-                ) : (
-                  <p className="text-caption">
-                    {t("worked")} {workedFor}
-                  </p>
-                )}
-                <ArrowIcon
-                  className={`size-2 ${isStepsExtended && "rotate-90"} ${(steps.length === 0 || status === "pending") && "hidden"}`}
-                />
-              </div>
-
-              <div
-                className={`
-                    flex flex-col relative
-                    overflow-hidden
-                    ${
-                      isStepsExtended
-                        ? `${status === "pending" ? "max-h-none" : "max-h-250"} opacity-100 transition-all duration-300 ease-out`
-                        : "max-h-0 opacity-0 transition-[max-height] duration-100"
-                    }
-                `}
-              >
-                {steps.map((step, index) => (
-                  <Step
-                    key={step.id}
-                    {...step}
-                    isLast={index === steps.length - 1}
-                    isNextReasoning={steps.at(index+1)?.kind === "reasoning"}
-                  />
-                ))}
-                {streamingReasoning && (
-                  // Marks the text block that is streaming right now: auto-scroll
-                  // stops before its top edge leaves the screen.
-                  <div data-stream-block>
-                    <Step
-                      id="streaming-reasoning"
-                      kind="reasoning"
-                      status="in_progress"
-                      label={streamingReasoning}
-                      isLast
-                    />
-                  </div>
-                )}
-              </div>
+        <div className="flex flex-col gap-3 min-w-0">
+          {showRunTime && (
+            <div className="flex items-center gap-3 pt-1 text-caption text-foreground-muted">
+              <span className="h-px flex-1 bg-border" />
+              <span>
+                {t("startedAt", { time: formatTaskDateTime(createdAt, locale) })}
+              </span>
+              <span className="h-px flex-1 bg-border" />
             </div>
+          )}
+          <div className="flex justify-start min-w-0">
+            <div className={`
+              py-3 rounded-t-[20px] rounded-br-[20px] rounded-bl-sm w-full flex flex-col gap-1 min-w-0
+              ${status === "error" && errorCode !== "STOPPED_BY_USER" && errorCode !== "CLIENT_DISCONNECTED" && "border border-error pl-5"}
+              ${status === "error" && (errorCode === "STOPPED_BY_USER" || errorCode === "CLIENT_DISCONNECTED") && "border border-border pl-5"}
+            `}>
+              <div className="flex flex-col gap-2">
+                <div
+                  className={`
+                      flex flex-row items-center gap-2 w-fit text-foreground-muted
+                      ${(steps.length > 0 && status !== "pending") && "hover:cursor-pointer hover:text-foreground-secondary"}
+                  `}
+                  onClick={() => {
+                    if (status !== "pending") {
+                      setIsStepsExtended((prev) => !prev);
+                    }
+                  }}
+                >
+                  {status === "pending" ? (
+                    <p className="text-caption">
+                      {t("working")} {workDuration}
+                    </p>
+                  ) : status === "approval_required" ? (
+                    <p className="text-caption">{t("awaiting")}</p>
+                  ) : status === "cancelled" ? (
+                    <p className="text-caption">{t("cancelled")}</p>
+                  ) : (
+                    <p className="text-caption">{workedLabel}</p>
+                  )}
+                  <ArrowIcon
+                    className={`size-2 ${isStepsExtended && "rotate-90"} ${(steps.length === 0 || status === "pending") && "hidden"}`}
+                  />
+                </div>
 
-            {isEmptyPending && (
-              <div className="mt-2 flex flex-col gap-2 w-full max-w-[min(100%,28rem)]" aria-hidden>
-                {[0, 1, 2].map((item) => (
-                  <div
-                    key={item}
-                    className={`relative h-3.5 overflow-hidden rounded-lg bg-surface ${
-                      item === 0 ? "w-[88%]" : item === 1 ? "w-[72%]" : "w-[56%]"
-                    }`}
-                  >
-                    <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-white/10 to-transparent" />
-                  </div>
-                ))}
+                <div
+                  className={`
+                      flex flex-col relative
+                      overflow-hidden
+                      ${
+                        isStepsExtended
+                          ? `${status === "pending" ? "max-h-none" : "max-h-250"} opacity-100 transition-all duration-300 ease-out`
+                          : "max-h-0 opacity-0 transition-[max-height] duration-100"
+                      }
+                  `}
+                >
+                  {steps.map((step, index) => (
+                    <Step
+                      key={step.id}
+                      {...step}
+                      isLast={index === steps.length - 1}
+                      isNextReasoning={steps.at(index+1)?.kind === "reasoning"}
+                    />
+                  ))}
+                  {streamingReasoning && (
+                    // Marks the text block that is streaming right now: auto-scroll
+                    // stops before its top edge leaves the screen.
+                    <div data-stream-block>
+                      <Step
+                        id="streaming-reasoning"
+                        kind="reasoning"
+                        status="in_progress"
+                        label={streamingReasoning}
+                        isLast
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
 
-            {(() => {
-              const approvalExpired =
-                Boolean(approvalDetails?.approvalExpiresAt) &&
-                !approvalDetails?.appliedAt &&
-                new Date() > new Date(approvalDetails!.approvalExpiresAt);
-              const hideGeneratedFiles =
-                status === "pending" ||
-                (status === "approval_required" && !approvalExpired);
+              {isEmptyPending && (
+                <div className="mt-2 flex flex-col gap-2 w-full max-w-[min(100%,28rem)]" aria-hidden>
+                  {[0, 1, 2].map((item) => (
+                    <div
+                      key={item}
+                      className={`relative h-3.5 overflow-hidden rounded-lg bg-surface ${
+                        item === 0 ? "w-[88%]" : item === 1 ? "w-[72%]" : "w-[56%]"
+                      }`}
+                    >
+                      <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-white/10 to-transparent" />
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              if (!text && !(attachments && attachments.length > 0)) {
-                return null;
-              }
-              // Still show text while pending; only suppress file chips
-              if (hideGeneratedFiles && !text) return null;
+              {(() => {
+                const approvalExpired =
+                  Boolean(approvalDetails?.approvalExpiresAt) &&
+                  !approvalDetails?.appliedAt &&
+                  new Date() > new Date(approvalDetails!.approvalExpiresAt);
+                const hideGeneratedFiles =
+                  status === "pending" ||
+                  (status === "approval_required" && !approvalExpired);
 
-              return (
-                <AssistantContent
-                  text={adaptedText}
-                  attachments={attachments}
-                  streaming={status === "pending"}
-                  hideGeneratedFiles={hideGeneratedFiles}
+                if (!text && !(attachments && attachments.length > 0)) {
+                  return null;
+                }
+                // Still show text while pending; only suppress file chips
+                if (hideGeneratedFiles && !text) return null;
+
+                return (
+                  <AssistantContent
+                    text={adaptedText}
+                    attachments={attachments}
+                    streaming={status === "pending"}
+                    hideGeneratedFiles={hideGeneratedFiles}
+                  />
+                );
+              })()}
+
+              {status === "completed" && (
+                <div className="flex flex-row items-center">
+                  <CopyButton content={stripFileTags(adaptedText)} />
+                  <button className="p-2 rounded-lg hover:bg-elevated hover:cursor-pointer">
+                    <LikeIcon className="text-foreground size-4" />
+                  </button>
+                  <button className="p-2 rounded-lg hover:bg-elevated hover:cursor-pointer">
+                    <LikeIcon className="text-foreground size-4 scale-y-[-1]" />
+                  </button>
+                </div>
+              )}
+
+              {showApprovalCard && (
+                <ApprovalCard
+                  approvalDetails={approvalDetails}
+                  applyToolUse={applyToolUse}
                 />
-              );
-            })()}
-
-            {status === "completed" && (
-              <div className="flex flex-row items-center">
-                <CopyButton content={stripFileTags(adaptedText)} />
-                <button className="p-2 rounded-lg hover:bg-elevated hover:cursor-pointer">
-                  <LikeIcon className="text-foreground size-4" />
-                </button>
-                <button className="p-2 rounded-lg hover:bg-elevated hover:cursor-pointer">
-                  <LikeIcon className="text-foreground size-4 scale-y-[-1]" />
-                </button>
-              </div>
-            )}
-
-            {showApprovalCard && (
-              <ApprovalCard
-                approvalDetails={approvalDetails}
-                applyToolUse={applyToolUse}
-              />
-            )}
+              )}
+            </div>
           </div>
         </div>
       );

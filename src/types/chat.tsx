@@ -116,6 +116,8 @@ export type Message = {
     deleteFromLocal: boolean,
   ) => void;
   setShouldScroll?: (value: SetStateAction<boolean>) => void;
+  /** Task executions: show the run start time above the message. */
+  showRunTime?: boolean;
 };
 
 export type LiveSessionStatus =
@@ -179,6 +181,11 @@ export type Conversation = {
   scheduleType?: ScheduleType;
   /** UTC ISO datetime of the next planned run (scheduled tasks) */
   nextRunAt?: string | null;
+  /**
+   * Scheduled tasks only: false when the task will never run again
+   * (one-time task already executed, or deactivated). Defaults to true.
+   */
+  isActive?: boolean;
 };
 
 /** @deprecated Use Conversation */

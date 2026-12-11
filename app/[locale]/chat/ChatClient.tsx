@@ -3,14 +3,15 @@
 import { useChat } from "@/src/hooks/useChat";
 import { ChatArea } from "@/src/components/chat/ChatArea";
 import { ComposeArea } from "@/src/components/chat/ComposeArea";
-import { TaskActionPanel } from "@/src/components/chat/TaskActionPanel";
+import { TaskStatusBar } from "@/src/components/chat/TaskStatusBar";
+import { TaskEmptyState } from "@/src/components/chat/TaskEmptyState";
 import { useState, Dispatch, SetStateAction } from "react";
 import {
   AccessInfoModalStatus,
   AccessInfoModal,
 } from "@/src/components/modals/accessInfo";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
-import { ConversationKind } from "@/src/types/chat";
+import { ConversationKind, ScheduleType } from "@/src/types/chat";
 import { useOpenTaskPoll } from "@/src/hooks/useOpenTaskPoll";
 
 export default function ChatClient({
@@ -18,6 +19,8 @@ export default function ChatClient({
   conversationKind = "chat",
   isTaskRunning,
   nextRunAt,
+  scheduleType,
+  isActive,
   onTaskStreamEnded,
   createChat,
   openContactModal,
@@ -27,6 +30,9 @@ export default function ChatClient({
   conversationKind?: ConversationKind;
   isTaskRunning?: boolean;
   nextRunAt?: string | null;
+  scheduleType?: ScheduleType;
+  /** Scheduled tasks: false when the task will never run again. */
+  isActive?: boolean;
   onTaskStreamEnded?: () => void;
   createChat: (
     userPrompt: string,
@@ -175,11 +181,25 @@ export default function ChatClient({
           shouldScroll={shouldScroll}
           setShouldScroll={setShouldScroll}
           reloadMessages={() => setShouldMessagesLoad(true)}
+          showRunTime={isTask}
+          emptyState={
+            isTask ? (
+              <TaskEmptyState
+                scheduleType={scheduleType}
+                nextRunAt={nextRunAt}
+                isActive={isActive}
+                isTaskRunning={Boolean(isTaskRunning)}
+              />
+            ) : undefined
+          }
         />
       </div>
 
       {isTask ? (
-        <TaskActionPanel
+        <TaskStatusBar
+          scheduleType={scheduleType}
+          nextRunAt={nextRunAt}
+          isActive={isActive}
           isTaskRunning={Boolean(isTaskRunning)}
           onCancelTask={handleCancelTask}
           cancelling={cancelling}
