@@ -181,7 +181,14 @@ export function Step({ kind, status, toolName, isLast, toolDetails, failedGenera
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
 
   if (kind === "retracted_text") {
-    return <RetractedStep label={label} isLast={isLast} isLive={isLive} />;
+    return (
+      <RetractedStep
+        label={label}
+        isLast={isLast}
+        isNextReasoning={isNextReasoning}
+        isLive={isLive}
+      />
+    );
   }
 
   if (kind === "reasoning") {

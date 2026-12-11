@@ -23,8 +23,9 @@ const FOLD = { duration: 0.4, ease: [0.4, 0, 0.2, 1] } as const;
 export function RetractedStep({
   label,
   isLast,
+  isNextReasoning,
   isLive,
-}: Pick<AgentStep, "label" | "isLast" | "isLive">) {
+}: Pick<AgentStep, "label" | "isLast" | "isNextReasoning" | "isLive">) {
   const t = useTranslations("agentSteps");
   const [settled, setSettled] = useState(!isLive);
   const [open, setOpen] = useState(false);
@@ -75,7 +76,8 @@ export function RetractedStep({
             <div className="relative z-10 mt-1 flex size-3 shrink-0 items-center justify-center bg-surface">
               <ShieldAlertIcon className="size-3.5 text-warning" />
             </div>
-            {!isLast && (
+            {/* Same rule as tool steps: no connector into a reasoning block. */}
+            {!isLast && !isNextReasoning && (
               <div className="w-0.5 flex-1 -mb-1 bg-foreground-muted" />
             )}
           </div>
