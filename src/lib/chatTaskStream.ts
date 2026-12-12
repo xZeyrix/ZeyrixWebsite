@@ -8,6 +8,8 @@ import {
 import { apiFetch, apiUrl } from "./api";
 import { cacheGeneratedFileIds } from "./FileCache";
 import { mergeStep, mergeStepList } from "./stepMerge";
+import { closePhase, currentWorkSeconds } from "./workTime";
+import { normalizeErrorText } from "./streamError";
 import {
   abortChatStream,
   endChatStream,
@@ -134,8 +136,7 @@ export function applyStreamEvent(
         steps: event.steps
           ? mergeStepList(message.steps, event.steps)
           : (message.steps ?? []),
-        processingSeconds:
-          (message.processingSeconds ?? 0) + event.processingSeconds,
+        ...closePhase(message, event.processingSeconds),
         attachments: mergeAttachments(
           message.attachments,
           files.map(generatedFileToAttachment),
@@ -149,8 +150,9 @@ export function applyStreamEvent(
       updateMessage((message) => ({
         ...message,
         status: "error",
-        text: event.message,
+        text: normalizeErrorText(event.message),
         streamingReasoning: undefined,
+        ...closePhase(message),
       }));
       break;
   }
@@ -306,6 +308,8 @@ function normalizeMessage(
 
   return {
     ...message,
+    updatedAt:
+      message.updatedAt ?? (message as { updated_at?: string }).updated_at,
     steps: message.steps ?? [],
     attachments: [
       ...rawAttachments.map((attachment) => {
@@ -552,6 +556,9 @@ export async function subscribeToChatTask(
             ...m,
             status: "pending" as const,
             pendingSkeleton: true,
+            // updatedAt is from the moment the approval was requested; do not
+            // count the time spent waiting for the user as work time.
+            updatedAt: new Date().toISOString(),
           }
         : m,
     );
@@ -728,17 +735,14 @@ export async function cancelChatTask(
     );
     return prev.map((message, i) => {
       if (i === asstIndex) {
-        const elapsedSec = Math.max(
-          message.processingSeconds ?? 0,
-          (Date.now() - new Date(message.createdAt).getTime()) / 1000,
-        );
         return {
           ...message,
           status: "error" as const,
           text: stoppedPayload,
           streamingReasoning: undefined,
           pendingSkeleton: false,
-          processingSeconds: Number.isFinite(elapsedSec) ? elapsedSec : message.processingSeconds,
+          processingSeconds: currentWorkSeconds(message),
+          phaseStartedAt: undefined,
         };
       }
       // Enable retry on the preceding user message (without "not sent" label)

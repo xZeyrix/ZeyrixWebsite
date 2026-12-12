@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Message } from "../types/chat";
+import { closePhase } from "../lib/workTime";
 
 type Listener = () => void;
 
@@ -112,6 +113,8 @@ export function settleAwaitingApproval(chatId: string): boolean {
             status: "approval_required" as const,
             streamingReasoning: undefined,
             pendingSkeleton: false,
+            // The wait for the user is not work time: close the phase now.
+            ...closePhase(m),
           }
         : m,
     ),

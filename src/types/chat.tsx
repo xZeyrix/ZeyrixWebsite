@@ -104,7 +104,12 @@ export type Message = {
   text: string;
   attachments?: Attachment[];
   createdAt: string;
+  /** Last server-side change of the object (ISO). */
+  updatedAt?: string;
+  /** Agent work time accumulated by finished phases (approval waits excluded). */
   processingSeconds?: number;
+  /** Client only: epoch ms when the currently running phase started. */
+  phaseStartedAt?: number;
   steps?: AgentStep[];
   streamingReasoning?: string;
   notSent?: boolean;

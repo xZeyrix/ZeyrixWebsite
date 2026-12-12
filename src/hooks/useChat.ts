@@ -19,6 +19,8 @@ import { apiFetch } from "../lib/api";
 import { AccessInfoModalStatus } from "../components/modals/accessInfo";
 import { cacheGeneratedFileIds } from "../lib/FileCache";
 import { mergeStep, mergeStepList } from "../lib/stepMerge";
+import { closePhase, currentWorkSeconds } from "../lib/workTime";
+import { normalizeErrorText } from "../lib/streamError";
 import {
   abortChatStream,
   endChatStream,
@@ -96,7 +98,7 @@ function parseApiError(err: unknown): {
     };
     return {
       code: data.code,
-      message: data.message ?? err.message,
+      message: data.message || err.message,
       detail: data.detail,
     };
   } catch {
@@ -138,6 +140,8 @@ function normalizeMessage(message: Message & {
   return {
     ...message,
     kind: "message",
+    updatedAt:
+      message.updatedAt ?? (message as { updated_at?: string }).updated_at,
     attachments: [
       ...(message.attachments ?? []).map((att) => {
         const normalized = normalizeAttachment(att);
@@ -633,9 +637,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           steps: event.steps
             ? mergeStepList(message.steps, event.steps)
             : message.steps,
-          processingSeconds:
-            (message.processingSeconds ?? 0) +
-            event.processingSeconds,
+          ...closePhase(message, event.processingSeconds),
           attachments: [
             ...(message.attachments ?? []),
             ...(event.generatedFiles ?? []).map(generatedFileToAttachment),
@@ -650,8 +652,9 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
         updateMessage((message) => ({
           ...message,
           status: "error",
-          text: event.message,
+          text: normalizeErrorText(event.message),
           streamingReasoning: undefined,
+          ...closePhase(message),
         }));
         break;
     }
@@ -687,6 +690,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
         status: "pending",
         text: "",
         createdAt: new Date().toISOString(),
+        phaseStartedAt: Date.now(),
         applyToolUse: applyToolUse,
       };
 
@@ -915,6 +919,8 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
             ...message,
             status: "pending" as const,
             steps,
+            // New work phase: the time spent waiting for the user is not counted.
+            phaseStartedAt: Date.now(),
           };
         });
       })();
@@ -1019,7 +1025,8 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
                 ? {
                     ...message,
                     status: "error",
-                    text: fallbackText,
+                    text: normalizeErrorText(fallbackText),
+                    ...closePhase(message),
                   }
                 : message,
             );
@@ -1089,19 +1096,14 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
       );
       return prev.map((m, i) => {
         if (i === asstIndex) {
-          const elapsedSec = Math.max(
-            m.processingSeconds ?? 0,
-            (Date.now() - new Date(m.createdAt).getTime()) / 1000,
-          );
           return {
             ...m,
             status: "error" as const,
             text: stoppedPayload,
             streamingReasoning: undefined,
             pendingSkeleton: false,
-            processingSeconds: Number.isFinite(elapsedSec)
-              ? elapsedSec
-              : m.processingSeconds,
+            processingSeconds: currentWorkSeconds(m),
+            phaseStartedAt: undefined,
           };
         }
         if (i === userIndex) {

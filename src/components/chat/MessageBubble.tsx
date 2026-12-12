@@ -25,6 +25,7 @@ import { StepGroup, groupSteps } from "./StepGroup";
 import { ApprovalCard } from "./ApprovalCard";
 import { _Translator } from "next-intl";
 import { useConnection } from "../auth/ConnectionContext";
+import { EMPTY_ERROR_CODE } from "@/src/lib/streamError";
 
 function formatMessageTime(dateString: string): string {
   const t = useTranslations("message");
@@ -166,7 +167,11 @@ function UserMessage({
  * other than "error" (e.g. the final event after a cancel). Detect the payload
  * itself so the stopped UI is shown instead of the raw JSON.
  */
-function isStoppedPayload(text: string): boolean {
+function isStoppedPayload(text: string | null): boolean {
+  if (text === null) {
+    return false
+  }
+
   const trimmed = text.trim();
   if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return false;
   try {
@@ -200,11 +205,19 @@ function adaptText(text: string, status: string, t: _Translator<Record<string, a
   }
 
   try {
+    if (!text || !text.trim()) throw new Error(EMPTY_ERROR_CODE);
     const parsedText = JSON.parse(text);
-    
-    const errorCode = parsedText["error_code"];
-    const statusCode = parsedText["status_code"];
-    const requestId = parsedText["request_id"];
+    if (parsedText === null || typeof parsedText !== "object") {
+      throw new Error("not an object");
+    }
+
+    const errorCode = String(
+      parsedText["error_code"] ?? parsedText["code"] ?? "UNKNOWN_ERROR",
+    );
+    const statusCode = String(
+      parsedText["status_code"] ?? parsedText["status"] ?? "null",
+    );
+    const requestId = String(parsedText["request_id"] ?? "null");
     const contactUrl = generateContactUrl(errorCode, statusCode, requestId);
 
     const systemMessage = () => {
@@ -223,7 +236,10 @@ function adaptText(text: string, status: string, t: _Translator<Record<string, a
     return [systemMessage(), errorCode];
 
   } catch(error) {
-    const errorCode = "INVALID_ERROR_MESSAGE_STRUCTURE";
+    const errorCode =
+      error instanceof Error && error.message === EMPTY_ERROR_CODE
+        ? EMPTY_ERROR_CODE
+        : "INVALID_ERROR_MESSAGE_STRUCTURE";
     const contactUrl = generateContactUrl(errorCode, "null", "null");
 
     return [t("unknownError", {
@@ -250,43 +266,62 @@ function formatDuration(ms: number, t: _Translator<Record<string, any>>): string
 
 /**
  * Live "Working for X" duration while status === pending.
- * Continues from accumulated processingSeconds (e.g. after approval resume)
- * instead of resetting to 0 or counting wall-clock from createdAt.
+ *
+ * Work time = time accumulated by finished phases (processingSeconds) plus the
+ * running phase. Time spent waiting for an approval is never counted, and the
+ * value is derived from the message itself so it can not flash 0 right after
+ * the approval is confirmed/rejected.
  */
 function useWorkingDuration(
   status: Message["status"],
   createdAt: string,
   processingSeconds?: number,
+  phaseStartedAt?: number,
+  updatedAt?: string,
 ): number {
-  const phaseStartRef = useRef<number | null>(null);
-  const prevStatusRef = useRef<Message["status"] | null>(null);
+  const isPending = status === "pending";
   const [now, setNow] = useState(() => Date.now());
+  // Fallback phase start when the message does not know it (e.g. after reload).
+  const [pendingSince, setPendingSince] = useState<number | null>(() =>
+    isPending ? Date.now() : null,
+  );
+
+  // Adjust state during render so the very first pending frame is already right.
+  if (isPending && pendingSince === null) {
+    // Deliberate: the moment this message became pending must be read now.
+    // eslint-disable-next-line react-hooks/purity
+    const current = Date.now();
+    setPendingSince(current);
+    setNow(current);
+  } else if (!isPending && pendingSince !== null) {
+    setPendingSince(null);
+  }
 
   useEffect(() => {
-    if (status === "pending") {
-      if (prevStatusRef.current !== "pending") {
-        phaseStartRef.current = Date.now();
-      }
-      prevStatusRef.current = status;
-      const interval = setInterval(() => setNow(Date.now()), 1000);
-      return () => clearInterval(interval);
-    }
+    if (!isPending) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [isPending]);
 
-    phaseStartRef.current = null;
-    prevStatusRef.current = status;
-  }, [status]);
-
-  if (status !== "pending") return 0;
+  if (!isPending) return 0;
 
   const baseMs = (processingSeconds ?? 0) * 1000;
 
-  // Resumed after approval / previous phase: keep prior work time and tick further.
-  if (baseMs > 0 && phaseStartRef.current != null) {
-    return baseMs + (now - phaseStartRef.current);
+  let start: number;
+  if (phaseStartedAt != null) {
+    start = phaseStartedAt;
+  } else if (baseMs > 0) {
+    // Loaded from the server mid-run: processingSeconds was saved at updatedAt
+    // and the agent has been working since then.
+    const updated = updatedAt ? new Date(updatedAt).getTime() : NaN;
+    start = Number.isNaN(updated) ? (pendingSince ?? now) : updated;
+  } else {
+    // First generation: count from message creation.
+    const created = new Date(createdAt).getTime();
+    start = Number.isNaN(created) ? (pendingSince ?? now) : created;
   }
 
-  // First generation: count from message creation.
-  return now - new Date(createdAt).getTime();
+  return baseMs + Math.max(0, now - start);
 }
 
 export function MessageBubble({
@@ -301,6 +336,8 @@ export function MessageBubble({
   steps,
   createdAt,
   processingSeconds,
+  phaseStartedAt,
+  updatedAt,
   streamingReasoning,
   pendingSkeleton,
   showRunTime,
@@ -339,7 +376,13 @@ export function MessageBubble({
     (lastAwaitingStep?.status === "awaiting_approval" ||
       steps.at(-1)?.status === "awaiting_approval");
 
-  const workingMs = useWorkingDuration(status, createdAt, processingSeconds);
+  const workingMs = useWorkingDuration(
+    status,
+    createdAt,
+    processingSeconds,
+    phaseStartedAt,
+    updatedAt,
+  );
   const workDuration = formatDuration(workingMs, t);
   const workedFor =
     processingSeconds != null && processingSeconds > 0
@@ -493,11 +536,13 @@ export function MessageBubble({
                   status === "pending" ||
                   (status === "approval_required" && !approvalExpired);
 
-                if (!text && !(attachments && attachments.length > 0)) {
+                // Use the adapted text: an error is always rendered as a message,
+                // even when the backend sent it with an empty payload.
+                if (!adaptedText && !(attachments && attachments.length > 0)) {
                   return null;
                 }
                 // Still show text while pending; only suppress file chips
-                if (hideGeneratedFiles && !text) return null;
+                if (hideGeneratedFiles && !adaptedText) return null;
 
                 return (
                   <AssistantContent
