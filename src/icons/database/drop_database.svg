@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs><mask id="drop_database-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><circle cx="18" cy="18" r="7" fill="#000"/></mask></defs>
+<g stroke="#FAFAFA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#drop_database-cut)"><ellipse cx="10.5" cy="4.5" rx="9" ry="3"/><path d="M1.5 4.5V17.5M19.5 4.5V17.5M1.5 11A9 3 0 0 0 19.5 11M1.5 17.5A9 3 0 0 0 19.5 17.5"/></g>
+<g stroke="#FAFAFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14L22 22M22 14L14 22"/></g>
+</svg>
