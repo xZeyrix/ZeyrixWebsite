@@ -23,6 +23,7 @@ import { useChatDraft } from "@/src/hooks/useChatDraftStore";
 import { AccessInfoModalStatus, AccessInfoModal } from "../modals/accessInfo";
 import { notifyChatRouteChanged } from "@/src/hooks/useChatRoute";
 import { LiveCallOverlay } from "./LiveCallOverlay";
+import type { LiveCallEndedInfo } from "@/src/hooks/useLiveCall";
 
 type ComposeAreaProps = {
   chatId?: string;
@@ -49,6 +50,8 @@ type ComposeAreaProps = {
   setShouldScroll: Dispatch<SetStateAction<boolean>>;
   openContactModal: () => void;
   setModalState: Dispatch<SetStateAction<AccessInfoModalStatus | null>>;
+  /** A live call in this chat has ended. */
+  onLiveCallEnded?: (info: LiveCallEndedInfo) => void;
 };
 
 export function ComposeArea({
@@ -66,6 +69,7 @@ export function ComposeArea({
   setShouldScroll,
   openContactModal,
   setModalState,
+  onLiveCallEnded,
 }: ComposeAreaProps) {
   const t = useTranslations("composeArea");
 
@@ -74,7 +78,13 @@ export function ComposeArea({
     state === "ready" && !failedToLoad && access === "granted" && !creatingChat;
   const pathname = usePathname();
   const [composeError, setComposeError] = useState<"chat-not-created" | "forbidden" | null>(null);
-  const [liveCallOpen, setLiveCallOpen] = useState(false);
+  // Chat the live call was opened for. Tied to a chat id (not a plain boolean)
+  // so switching chats can never leave the overlay open on a different chat.
+  const [liveCallChatId, setLiveCallChatId] = useState<string | null>(null);
+  const liveCallOpen = Boolean(chatId) && liveCallChatId === chatId;
+  if (liveCallChatId !== null && liveCallChatId !== chatId) {
+    setLiveCallChatId(null);
+  }
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -407,7 +417,7 @@ export function ComposeArea({
                     `}
                     onClick={() => {
                       if (canInteract && access === "granted" && chatId) {
-                        setLiveCallOpen(true);
+                        setLiveCallChatId(chatId);
                       }
                     }}
                     aria-label="Live voice call"
@@ -471,8 +481,10 @@ export function ComposeArea({
 
       {chatId && !isNewChat && (
         <LiveCallOverlay
+          key={chatId}
           open={liveCallOpen}
-          onClose={() => setLiveCallOpen(false)}
+          onClose={() => setLiveCallChatId(null)}
+          onCallEnded={onLiveCallEnded}
           chatId={chatId}
         />
       )}

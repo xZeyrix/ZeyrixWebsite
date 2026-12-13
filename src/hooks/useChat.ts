@@ -17,6 +17,7 @@ import { useLocale } from "next-intl";
 import { useConnection } from "../components/auth/ConnectionContext";
 import { apiFetch } from "../lib/api";
 import { AccessInfoModalStatus } from "../components/modals/accessInfo";
+import type { LiveCallEndedInfo } from "./useLiveCall";
 import { cacheGeneratedFileIds } from "../lib/FileCache";
 import { mergeStep, mergeStepList } from "../lib/stepMerge";
 import { closePhase, currentWorkSeconds } from "../lib/workTime";
@@ -37,6 +38,30 @@ import {
 
 const optimisticMessagesByChatId = new Map<string, Message[]>();
 const CONNECT_TIMEOUT_MS = 30_000;
+
+/**
+ * Delays before each attempt to fetch the finished live call. After the socket
+ * closes the backend needs a moment to finalize the session and update it in
+ * the database, so the first request waits and an attempt only counts once the
+ * session is no longer "active".
+ */
+const LIVE_SYNC_DELAYS_MS = [2500, 1500, 2500, 4000];
+
+/** Resolves after `ms`, or immediately when `signal` aborts. */
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 function getOptimisticMessages(chatId?: string) {
   if (!chatId) return [];
@@ -425,6 +450,118 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
       cancelled = true;
     };
   }, [chatId, kind, state, shouldMessagesLoad]);
+
+  const chatIdRef = useRef(chatId);
+  const liveSessionsRef = useRef(liveSessions);
+  useEffect(() => {
+    chatIdRef.current = chatId;
+    liveSessionsRef.current = liveSessions;
+  }, [chatId, liveSessions]);
+  const liveSyncAbortRef = useRef<AbortController | null>(null);
+
+  // A running sync must not outlive the chat it was started for
+  useEffect(() => {
+    return () => {
+      liveSyncAbortRef.current?.abort();
+      liveSyncAbortRef.current = null;
+    };
+  }, [chatId]);
+
+  /**
+   * A live call just ended: show its card immediately (loading, not expandable),
+   * then re-request the conversation objects to get the real session state
+   * (transcript, agent work) and make the card interactive.
+   */
+  const onLiveCallEnded = useCallback(
+    (info: LiveCallEndedInfo) => {
+      if (!chatId || info.chatId !== chatId) return;
+
+      // A newer call supersedes an unfinished sync of an earlier one
+      liveSyncAbortRef.current?.abort();
+      const controller = new AbortController();
+      liveSyncAbortRef.current = controller;
+      const { signal } = controller;
+
+      // Sessions the server already had: whatever is new afterwards is this call
+      const knownIds = new Set(
+        liveSessionsRef.current.filter((s) => !s.pending).map((s) => s.id),
+      );
+
+      const placeholder: LiveSessionObject = {
+        id: `local-live-${crypto.randomUUID()}`,
+        kind: "live_session",
+        status: info.status,
+        conversation: [],
+        transcription: [],
+        durationSeconds: info.durationSeconds,
+        createdAt: info.startedAt,
+        pending: true,
+      };
+      setLiveSessions((prev) => [...prev, placeholder]);
+
+      const objectsSegment = kind === "task" ? "tasks" : "chats";
+
+      void (async () => {
+        for (let attempt = 0; attempt < LIVE_SYNC_DELAYS_MS.length; attempt++) {
+          const delay = LIVE_SYNC_DELAYS_MS[attempt]!;
+          if (delay > 0) await sleep(delay, signal);
+          if (signal.aborted) return;
+
+          let raw: unknown;
+          try {
+            const res = await apiFetch(
+              `/api/conversations/${objectsSegment}/${chatId}/objects`,
+              { credentials: "include", signal },
+            );
+            if (!res.ok) throw new Error(`Backend вернул ${res.status}`);
+            raw = await res.json();
+          } catch {
+            if (signal.aborted) return;
+            if (attempt < LIVE_SYNC_DELAYS_MS.length - 1) continue;
+            raw = null;
+          }
+          if (signal.aborted || chatIdRef.current !== chatId) return;
+
+          const isLastAttempt = attempt === LIVE_SYNC_DELAYS_MS.length - 1;
+          const { messages: data, liveSessions: sessions } =
+            normalizeConversationObjects(raw);
+          const freshSessions = sessions.filter((s) => !knownIds.has(s.id));
+          const fresh = freshSessions.length;
+
+          // The backend may already return the session while it is still being
+          // finalized (status "active"): that is not the finished state yet.
+          const settled =
+            fresh > 0 && freshSessions.every((s) => s.status !== "active");
+          if (!settled && !isLastAttempt) continue;
+
+          if (raw === null) {
+            // Could not reach the server: keep the local cards, stop the spinner
+            setLiveSessions((prev) =>
+              prev.map((s) => (s.pending ? { ...s, pending: false } : s)),
+            );
+            return;
+          }
+
+          if (!isChatStreaming(chatId) && data.length > 0) {
+            clearOptimisticMessages(chatId);
+            setMessages(data);
+          }
+
+          // The oldest placeholders are the ones the server now has; any that
+          // are left (the session never showed up) stay as plain local cards
+          setLiveSessions((prev) => [
+            ...sessions,
+            ...prev
+              .filter((s) => s.pending)
+              .slice(fresh)
+              .map((s) => ({ ...s, pending: false })),
+          ]);
+          return;
+        }
+      })();
+    },
+    [chatId, kind],
+  );
 
   async function streamAI(
     url: string,
@@ -1147,5 +1284,6 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
     retrySendMessage,
     stopGeneration,
     setShouldMessagesLoad,
+    onLiveCallEnded,
   };
 }

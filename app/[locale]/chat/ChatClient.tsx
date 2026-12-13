@@ -64,6 +64,7 @@ export default function ChatClient({
     stopGeneration,
     stopping,
     setShouldMessagesLoad,
+    onLiveCallEnded,
   } = useChat(setAccessInfoModalState, conversationId, conversationKind);
 
   useOpenTaskPoll({
@@ -219,6 +220,7 @@ export default function ChatClient({
           setShouldScroll={setShouldScroll}
           openContactModal={openContactModal}
           setModalState={setAccessInfoModalState}
+          onLiveCallEnded={onLiveCallEnded}
         />
       )}
     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
-import { useLiveCall } from "@/src/hooks/useLiveCall";
+import { useLiveCall, type LiveCallEndedInfo } from "@/src/hooks/useLiveCall";
 import WaveformIcon from "@/src/icons/waveform.svg";
 import MicroIcon from "@/src/icons/microphone.svg";
 import CloseIcon from "@/src/icons/close.svg";
@@ -37,16 +37,20 @@ type LiveCallOverlayProps = {
   onClose: () => void;
   /** Existing chat only — required for WS query param chatId */
   chatId?: string;
+  /** A connected call has ended; the chat shows a card for it. */
+  onCallEnded?: (info: LiveCallEndedInfo) => void;
 };
 
 export function LiveCallOverlay({
   open,
   onClose,
   chatId,
+  onCallEnded,
 }: LiveCallOverlayProps) {
   const t = useTranslations("liveCall");
   const { status, error, turns, muted, setMuted, start, stop } = useLiveCall({
     chatId,
+    onEnded: onCallEnded,
   });
   const listRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();

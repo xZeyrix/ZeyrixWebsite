@@ -18,10 +18,24 @@ export type TranscriptTurn = {
   text: string;
 };
 
+/** A call that was actually connected has ended (hang up, server close, error). */
+export type LiveCallEndedInfo = {
+  chatId: string;
+  /** ISO time the connection was established */
+  startedAt: string;
+  durationSeconds: number;
+  status: "ended" | "error";
+};
+
 type UseLiveCallOptions = {
   /** Required by backend — live is only for existing chats */
   chatId?: string;
   voice?: string;
+  /**
+   * Fired once per connected call, right after it ends. Not fired when the
+   * hook unmounts (e.g. the user left the chat) or if the call never connected.
+   */
+  onEnded?: (info: LiveCallEndedInfo) => void;
 };
 
 /**
@@ -116,6 +130,38 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
   const nextPlayTimeRef = useRef(0);
   const generationRef = useRef(0);
   const intentionalCloseRef = useRef(false);
+
+  // Always the chat currently selected in the UI. start() is a long-lived
+  // callback, so it must read this at call time instead of closing over the
+  // `options.chatId` of whichever render created it (that sent the id of a
+  // previously opened chat).
+  const chatIdRef = useRef(options.chatId);
+  useEffect(() => {
+    chatIdRef.current = options.chatId;
+  }, [options.chatId]);
+
+  const onEndedRef = useRef(options.onEnded);
+  useEffect(() => {
+    onEndedRef.current = options.onEnded;
+  }, [options.onEnded]);
+
+  /** Set once the socket is open; cleared when the call is reported as ended. */
+  const sessionRef = useRef<{ chatId: string; startedAtMs: number } | null>(
+    null,
+  );
+
+  /** Report the end of a connected call exactly once. */
+  const finishSession = useCallback((status: "ended" | "error") => {
+    const session = sessionRef.current;
+    if (!session) return;
+    sessionRef.current = null;
+    onEndedRef.current?.({
+      chatId: session.chatId,
+      startedAt: new Date(session.startedAtMs).toISOString(),
+      durationSeconds: Math.max(0, (Date.now() - session.startedAtMs) / 1000),
+      status,
+    });
+  }, []);
 
   const tearDownMedia = useCallback(() => {
     try {
@@ -216,6 +262,13 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
   }, []);
 
   const start = useCallback(async () => {
+    // Snapshot the target chat for this session up front
+    const chatId = chatIdRef.current;
+
+    // A previous connected session that was never reported (should not happen
+    // via the UI) must not be silently dropped
+    finishSession("ended");
+
     // Bump generation so any concurrent/stale cleanup is ignored
     const generation = ++generationRef.current;
     intentionalCloseRef.current = false;
@@ -245,12 +298,12 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
       }
       mediaStreamRef.current = stream;
 
-      if (!options.chatId) {
+      if (!chatId) {
         throw new Error("Live call requires an existing chat");
       }
 
       const params = new URLSearchParams();
-      params.set("chatId", options.chatId);
+      params.set("chatId", chatId);
       if (options.voice) params.set("voice", options.voice);
       const url = `${wsUrl("/ai/zeyrix/live")}?${params.toString()}`;
 
@@ -291,6 +344,9 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
         }
         return;
       }
+
+      // The server now has a live session for this chat
+      sessionRef.current = { chatId, startedAtMs: Date.now() };
 
       // Capture mic → PCM 16-bit LE
       const captureCtx = new AudioContext({ sampleRate: 16000 });
@@ -364,6 +420,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
               case "error":
                 setError(msg.message || "Live session error");
                 setStatus("error");
+                finishSession("error");
                 cleanup({ generation });
                 break;
             }
@@ -386,6 +443,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
         if (generation !== generationRef.current) return;
         tearDownMedia();
         wsRef.current = null;
+        finishSession("ended");
         if (intentionalCloseRef.current) {
           setStatus("ended");
         } else {
@@ -408,11 +466,13 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
         err instanceof Error ? err.message : "Failed to start live call";
       setError(message);
       setStatus("error");
+      finishSession("error");
       cleanup({ generation });
     }
   }, [
     cleanup,
     closeSocket,
+    finishSession,
     options.voice,
     playPcmChunk,
     tearDownMedia,
@@ -450,10 +510,14 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     tearDownMedia();
     closeSocket(true);
     setStatus("ended");
-  }, [closeSocket, tearDownMedia]);
+    finishSession("ended");
+  }, [closeSocket, finishSession, tearDownMedia]);
 
   useEffect(() => {
     return () => {
+      // Unmount (e.g. the user left the chat): the call is cut, but nobody is
+      // left to show a card for it, so it is deliberately not reported.
+      sessionRef.current = null;
       intentionalCloseRef.current = true;
       generationRef.current += 1;
       tearDownMedia();
