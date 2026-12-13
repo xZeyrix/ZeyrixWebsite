@@ -168,6 +168,7 @@ function ToolStepDetails({
 }
 
 export function Step({
+  id,
   kind,
   status,
   toolName,
@@ -176,7 +177,7 @@ export function Step({
   failedGeneration,
   label,
   isNextReasoning,
-  isLive,
+  animateRetract,
 }: AgentStep) {
   const t = useTranslations("agentSteps");
   const [open, setOpen] = useState(false);
@@ -184,10 +185,11 @@ export function Step({
   if (kind === "retracted_text") {
     return (
       <RetractedStep
+        id={id}
         label={label}
         isLast={isLast}
         isNextReasoning={isNextReasoning}
-        isLive={isLive}
+        animate={animateRetract}
       />
     );
   }

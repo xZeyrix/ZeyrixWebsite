@@ -491,7 +491,6 @@ export function MessageBubble({
                       {...item.step}
                       isLast={isLast}
                       isNextReasoning={isNextReasoning}
-                      isLive={status === "pending"}
                     />
                   );
                 })}

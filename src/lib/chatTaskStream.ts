@@ -7,7 +7,7 @@ import {
 } from "../types/chat";
 import { apiFetch, apiUrl } from "./api";
 import { cacheGeneratedFileIds } from "./FileCache";
-import { mergeStep, mergeStepList } from "./stepMerge";
+import { isLiveRetraction, mergeStep, mergeStepList } from "./stepMerge";
 import { closePhase, currentWorkSeconds } from "./workTime";
 import { normalizeErrorText } from "./streamError";
 import {
@@ -81,7 +81,14 @@ export function applyStreamEvent(
           !event.label
             ? (message.streamingReasoning ?? incoming.label)
             : incoming.label;
-        const newStep = { ...incoming, label };
+        const newStep = {
+          ...incoming,
+          label,
+          ...(event.kind === "retracted_text" &&
+          isLiveRetraction(message.streamingReasoning, event.label)
+            ? { animateRetract: true }
+            : {}),
+        };
         const existingIdx = steps.findIndex((s) => s.id === event.id);
         const nextSteps =
           existingIdx >= 0

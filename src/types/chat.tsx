@@ -43,8 +43,12 @@ export interface AgentStep {
   failedGeneration?: FailedGeneration;
   isLast?: boolean;
   isNextReasoning?: boolean;
-  /** UI only: the owning message is still running (play enter animations). */
-  isLive?: boolean;
+  /**
+   * UI only, `retracted_text`: the withdrawn text was being streamed on screen
+   * when the step arrived, so it should fold away with an animation. Not set
+   * when the step is replayed (page reload / resubscribe) or loaded from history.
+   */
+  animateRetract?: boolean;
 }
 
 export type StreamEvent =
@@ -161,6 +165,12 @@ export type LiveSessionObject = {
   transcription: LiveSessionTranscription[];
   durationSeconds: number;
   createdAt: string;
+  /**
+   * UI only: the card was created locally right after the call ended and the
+   * server state (transcript, agent work) has not been fetched yet. Such a card
+   * is shown with a loading indicator and cannot be expanded.
+   */
+  pending?: boolean;
 };
 
 export type ConversationObjectUnion = (Message & { kind?: "message" }) | LiveSessionObject;

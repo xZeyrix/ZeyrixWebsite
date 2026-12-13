@@ -54,3 +54,18 @@ export function mergeStepList(
     return old ? mergeStep(old, step) : step;
   });
 }
+
+/**
+ * Whether a `retracted_text` step withdraws the text the user is watching
+ * stream right now. A replay after a reload carries the full text while nothing
+ * is streaming locally, so it never matches and must not animate.
+ */
+export function isLiveRetraction(
+  streamingText: string | undefined,
+  label: string,
+): boolean {
+  const streaming = streamingText?.trim();
+  if (!streaming) return false;
+  const withdrawn = label.trim();
+  return withdrawn === "" || withdrawn === streaming;
+}

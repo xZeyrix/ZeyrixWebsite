@@ -12,32 +12,45 @@ import { StepFrame } from "./StepFrame";
 const RETRACT_HOLD_MS = 900;
 const FOLD = { duration: 0.4, ease: [0.4, 0, 0.2, 1] } as const;
 
+/** Retractions whose fold animation already started, so a remount never replays it. */
+const playedRetractions = new Set<string>();
+
 /**
  * A text block the backend withdrew (`retracted_text` step).
  *
- * Arriving live, the text first shows dimmed and struck through right where it
- * was streaming, then folds up into a compact step row. When loaded from
- * history it is just the row. The withdrawn text is only visible when the user
+ * When the user was watching that text stream (`animate`), it first shows
+ * dimmed and struck through right where it was streaming, then folds up into a
+ * compact step row. Loaded from history, or replayed after a reload /
+ * resubscribe, it is just the row. The withdrawn text is only visible when the user
  * expands the row.
  */
 export function RetractedStep({
+  id,
   label,
   isLast,
   isNextReasoning,
-  isLive,
-}: Pick<AgentStep, "label" | "isLast" | "isNextReasoning" | "isLive">) {
+  animate,
+}: Pick<AgentStep, "id" | "label" | "isLast" | "isNextReasoning"> & {
+  animate?: boolean;
+}) {
   const t = useTranslations("agentSteps");
-  const [settled, setSettled] = useState(!isLive);
+  const [settled, setSettled] = useState(
+    !animate || playedRetractions.has(id),
+  );
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (settled) return;
+    playedRetractions.add(id);
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const id = setTimeout(() => setSettled(true), reduce ? 200 : RETRACT_HOLD_MS);
-    return () => clearTimeout(id);
-  }, [settled]);
+    const timer = setTimeout(
+      () => setSettled(true),
+      reduce ? 200 : RETRACT_HOLD_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [settled, id]);
 
   return (
     <div>

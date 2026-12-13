@@ -19,7 +19,7 @@ import { apiFetch } from "../lib/api";
 import { AccessInfoModalStatus } from "../components/modals/accessInfo";
 import type { LiveCallEndedInfo } from "./useLiveCall";
 import { cacheGeneratedFileIds } from "../lib/FileCache";
-import { mergeStep, mergeStepList } from "../lib/stepMerge";
+import { isLiveRetraction, mergeStep, mergeStepList } from "../lib/stepMerge";
 import { closePhase, currentWorkSeconds } from "../lib/workTime";
 import { normalizeErrorText } from "../lib/streamError";
 import {
@@ -721,7 +721,14 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
             !event.label
               ? (message.streamingReasoning ?? incoming.label)
               : incoming.label;
-          const newStep = { ...incoming, label };
+          const newStep = {
+            ...incoming,
+            label,
+            ...(event.kind === "retracted_text" &&
+            isLiveRetraction(message.streamingReasoning, event.label)
+              ? { animateRetract: true }
+              : {}),
+          };
           const existingIdx = steps.findIndex((s) => s.id === event.id);
           const nextSteps =
             existingIdx >= 0
