@@ -56,6 +56,7 @@ export function ApprovalCard({
     actionSummary,
     approvalExpiresAt,
     approvalId,
+    affectRows,
     paramsPreview,
     reversible,
     riskLevel,
@@ -117,13 +118,30 @@ export function ApprovalCard({
                         }
                     `}
           >
-            <p>{riskLevel}</p>
+            <p>
+              {t.has(`risk_${riskLevel}`) ? t(`risk_${riskLevel}`) : riskLevel}
+            </p>
           </div>
         </div>
 
         <div className="flex flex-col gap-1 mt-7">
-          <h3 className="text-h3 text-foreground">{toolName}</h3>
-          <p className="text-body text-foreground-secondary">{actionSummary}</p>
+          {/* Texts live in the messages as tool_<name>_title / _description;
+              a tool without them falls back to what the backend sent. */}
+          <h3 className="text-h3 text-foreground">
+            {t.has(`tool_${toolName}_title`)
+              ? t(`tool_${toolName}_title`)
+              : toolName}
+          </h3>
+          <p className="text-body text-foreground-secondary">
+            {t.has(`tool_${toolName}_description`)
+              ? t(`tool_${toolName}_description`)
+              : actionSummary}
+          </p>
+          {affectRows > 0 && (
+            <p className="text-caption text-foreground-muted">
+              {t("affectedRows", { rows: affectRows })}
+            </p>
+          )}
 
           {!reversible && (
             <div className="flex flex-row gap-1 items-center">
