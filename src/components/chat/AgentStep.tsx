@@ -1,7 +1,17 @@
 import ToolIcon from "@/src/icons/tool.svg";
 import WarningIcon from "@/src/icons/warning.svg";
 import SearchIcon from "@/src/icons/search.svg";
-import DatabaseIcon from "@/src/icons/database.svg";
+import GetAllTablesIcon from "@/src/icons/database/get_all_tables.svg";
+import GetTableStructureIcon from "@/src/icons/database/get_table_structure.svg";
+import SelectIcon from "@/src/icons/database/select.svg";
+import InsertIcon from "@/src/icons/database/insert.svg";
+import UpdateIcon from "@/src/icons/database/update.svg";
+import DeleteIcon from "@/src/icons/database/delete.svg";
+import CreateDatabaseIcon from "@/src/icons/database/create_database.svg";
+import DropDatabaseIcon from "@/src/icons/database/drop_database.svg";
+import CreateTableIcon from "@/src/icons/database/create_table.svg";
+import DropTableIcon from "@/src/icons/database/drop_table.svg";
+import AlterTableIcon from "@/src/icons/database/alter_table.svg";
 import GenImageIcon from "@/src/icons/gen_image.svg";
 import GenDocxIcon from "@/src/icons/gen_docx.svg";
 import GenExcelIcon from "@/src/icons/gen_excel.svg";
@@ -39,12 +49,28 @@ export function ToolStepIcon({ toolName }: { toolName?: string }) {
     case "web_search":
     case "fetch_webpage":
       return <SearchIcon className="size-4" />;
+    case "get_all_tables":
+      return <GetAllTablesIcon className="size-4" />;
     case "get_table_structure":
+      return <GetTableStructureIcon className="size-4" />;
     case "select":
-    case "update":
-    case "delete":
+      return <SelectIcon className="size-4" />;
     case "insert":
-      return <DatabaseIcon className="size-4" />;
+      return <InsertIcon className="size-4" />;
+    case "update":
+      return <UpdateIcon className="size-4" />;
+    case "delete":
+      return <DeleteIcon className="size-4" />;
+    case "create_database":
+      return <CreateDatabaseIcon className="size-4" />;
+    case "drop_database":
+      return <DropDatabaseIcon className="size-4" />;
+    case "create_table":
+      return <CreateTableIcon className="size-4" />;
+    case "drop_table":
+      return <DropTableIcon className="size-4" />;
+    case "alter_table":
+      return <AlterTableIcon className="size-4" />;
     case "generate_image":
       return <GenImageIcon className="size-4" />;
     case "generate_docx":
