@@ -292,6 +292,7 @@ export function ComposeArea({
 
         <textarea
           autoFocus={isNewChat}
+          data-compose-textarea
           ref={textareaRef}
           value={message}
           onChange={handleChange}
