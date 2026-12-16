@@ -77,6 +77,9 @@ export function LiveCallOverlay({
   }, [turns]);
 
   const inCall = status === "connecting" || status === "live";
+  // Once a call has started (or its chat is being created) only the hang-up
+  // button ends it: backdrop and close button do nothing until then.
+  const locked = inCall || preparing;
   const statusLabel =
     status === "idle"
       ? preparing
@@ -91,6 +94,7 @@ export function LiveCallOverlay({
             : t("ended");
 
   function handleClose() {
+    if (locked) return;
     stop();
     onClose();
   }
@@ -143,7 +147,9 @@ export function LiveCallOverlay({
                 ? SHEET_EXIT_TRANSITION
                 : DESKTOP_BACKDROP_TRANSITION,
             }}
-            onClick={handleClose}
+            onClick={() => {
+              if (!locked) handleClose();
+            }}
           />
 
           <motion.div
@@ -216,7 +222,8 @@ export function LiveCallOverlay({
               <button
                 type="button"
                 onClick={handleClose}
-                className="p-2 rounded-xl hover:bg-elevated hover:cursor-pointer transition-colors"
+                disabled={locked}
+                className="p-2 rounded-xl hover:bg-elevated hover:cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                 aria-label={t("close")}
               >
                 <CloseIcon className="size-4 text-foreground-muted" />
