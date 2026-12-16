@@ -877,7 +877,8 @@
     "mutedHint": "Microphone muted",
     "tapToCall": "Tap the green button to start the call",
     "endedHint": "Call ended — tap the yellow button to call again",
-    "needChat": "Open a chat before starting a voice call"
+    "newChatTitle": "Call with the agent",
+    "createFailed": "Couldn't start the call — try again"
   },
   "liveSession": {
     "title": "Voice call",

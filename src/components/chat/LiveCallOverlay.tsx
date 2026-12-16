@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { useLiveCall, type LiveCallEndedInfo } from "@/src/hooks/useLiveCall";
@@ -35,8 +35,13 @@ const DESKTOP_BACKDROP_TRANSITION = { duration: 0.25, ease: "easeOut" } as const
 type LiveCallOverlayProps = {
   open: boolean;
   onClose: () => void;
-  /** Existing chat only — required for WS query param chatId */
+  /** Current chat. Undefined on a new chat, where the call creates one first. */
   chatId?: string;
+  /**
+   * Creates the chat for a call started from a new chat and switches to it.
+   * Resolves with the new chat id; the call then starts for that chat.
+   */
+  onCreateChat?: () => Promise<string>;
   /** A connected call has ended; the chat shows a card for it. */
   onCallEnded?: (info: LiveCallEndedInfo) => void;
 };
@@ -45,6 +50,7 @@ export function LiveCallOverlay({
   open,
   onClose,
   chatId,
+  onCreateChat,
   onCallEnded,
 }: LiveCallOverlayProps) {
   const t = useTranslations("liveCall");
@@ -54,6 +60,9 @@ export function LiveCallOverlay({
   });
   const listRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+  /** The chat for a new-chat call is being created; the call has not started yet. */
+  const [preparing, setPreparing] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   // Stop only when overlay fully closes — never auto-start
   useEffect(() => {
@@ -68,11 +77,11 @@ export function LiveCallOverlay({
   }, [turns]);
 
   const inCall = status === "connecting" || status === "live";
-  const canStart = Boolean(chatId) && !inCall;
-
   const statusLabel =
     status === "idle"
-      ? t("ready")
+      ? preparing
+        ? t("connecting")
+        : t("ready")
       : status === "connecting"
         ? t("connecting")
         : status === "live"
@@ -86,12 +95,29 @@ export function LiveCallOverlay({
     onClose();
   }
 
-  function handleCallToggle() {
+  async function handleCallToggle() {
     if (inCall) {
       stop();
       return;
     }
-    if (canStart) void start();
+    if (preparing) return;
+
+    if (chatId) {
+      void start(chatId);
+      return;
+    }
+    if (!onCreateChat) return;
+
+    setCreateError(null);
+    setPreparing(true);
+    try {
+      const newChatId = await onCreateChat();
+      setPreparing(false);
+      void start(newChatId);
+    } catch {
+      setPreparing(false);
+      setCreateError(t("createFailed"));
+    }
   }
 
   return (
@@ -225,10 +251,12 @@ export function LiveCallOverlay({
               </div>
 
               <p className="text-body-sm text-foreground-muted text-center max-w-[16rem]">
-                {!chatId
-                  ? t("needChat")
+                {createError
+                  ? createError
                   : status === "idle"
-                    ? t("tapToCall")
+                    ? preparing
+                      ? t("connecting")
+                      : t("tapToCall")
                     : status === "live"
                       ? muted
                         ? t("mutedHint")
@@ -325,7 +353,7 @@ export function LiveCallOverlay({
               {/* Main call / hang up */}
               <button
                 type="button"
-                disabled={!inCall && !canStart}
+                disabled={preparing && !inCall}
                 onClick={handleCallToggle}
                 aria-label={inCall ? t("hangUp") : t("call")}
                 className={`

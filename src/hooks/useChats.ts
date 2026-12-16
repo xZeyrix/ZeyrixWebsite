@@ -204,6 +204,40 @@ export function useChats() {
     [],
   );
 
+  /**
+   * Creates an empty chat for a voice call started from a new chat. Unlike
+   * createChat there is no first message, so no task is started and the chat
+   * is not marked as running.
+   */
+  const createCallChat = useCallback(async (title: string): Promise<string> => {
+    setError(null);
+
+    try {
+      const res = await apiFetch("/api/conversations/create", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "chat",
+          title,
+          user_prompt: "",
+        }),
+      });
+
+      if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+
+      const data = normalizeConversation(await res.json());
+      setChats((prev) => [data, ...prev]);
+
+      return data.id;
+    } catch (err) {
+      const error =
+        err instanceof Error ? err.message : "Failed to create a chat";
+      setError(error);
+      throw err;
+    }
+  }, []);
+
   const renameConversation = useCallback(
     async (
       kind: ConversationKind,
@@ -302,6 +336,7 @@ export function useChats() {
     chats,
     tasks,
     createChat,
+    createCallChat,
     renameConversation,
     deleteConversation,
     renameChat,

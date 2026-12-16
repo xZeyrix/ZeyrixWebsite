@@ -25,6 +25,7 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
     chats,
     tasks,
     createChat,
+    createCallChat,
     renameConversation,
     deleteConversation,
     loading,
@@ -168,6 +169,7 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
                     void refreshTasks();
                   }}
                   createChat={createChat}
+                  createCallChat={createCallChat}
                   creatingChat={creating}
                   openContactModal={() => setIsGetAccessModalOpen(true)}
                 />

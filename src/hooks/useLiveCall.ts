@@ -261,9 +261,13 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     }
   }, []);
 
-  const start = useCallback(async () => {
+  /**
+   * Starts a call for `targetChatId` (e.g. a chat that was just created for this
+   * call) or, when omitted, for the chat currently selected in the UI.
+   */
+  const start = useCallback(async (targetChatId?: string) => {
     // Snapshot the target chat for this session up front
-    const chatId = chatIdRef.current;
+    const chatId = targetChatId ?? chatIdRef.current;
 
     // A previous connected session that was never reported (should not happen
     // via the UI) must not be silently dropped
