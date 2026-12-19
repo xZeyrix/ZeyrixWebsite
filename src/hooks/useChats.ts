@@ -13,7 +13,7 @@ import {
   SetStateAction,
 } from "react";
 import { useConnection } from "../components/auth/ConnectionContext";
-import { AccessInfoModalStatus } from "../components/modals/accessInfo";
+import { AccessInfoModalStatus, accessModalFor } from "../components/modals/accessInfo";
 import { apiFetch } from "../lib/api";
 import {
   isChatStreaming,
@@ -23,7 +23,7 @@ import {
   resubscribeRunningTasks,
 } from "../lib/chatTaskStream";
 
-function normalizeConversation(raw: any): Conversation {
+function normalizeConversation(raw: Record<string, unknown>): Conversation {
   const scheduleRaw = raw.scheduleType ?? raw.schedule_type ?? undefined;
   const scheduleType: ScheduleType | undefined =
     scheduleRaw === "once" || scheduleRaw === "recurring"
@@ -40,8 +40,8 @@ function normalizeConversation(raw: any): Conversation {
 
   return {
     id: String(raw.id),
-    title: raw.title ?? "",
-    updatedAt: raw.updatedAt ?? raw.updated_at ?? new Date().toISOString(),
+    title: typeof raw.title === "string" ? raw.title : "",
+    updatedAt: String(raw.updatedAt ?? raw.updated_at ?? new Date().toISOString()),
     isTaskRunning: Boolean(raw.isTaskRunning ?? raw.is_task_running ?? false),
     scheduleType,
     nextRunAt,
@@ -56,9 +56,6 @@ export function useChats() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const { state, auth } = useConnection();
-
-  const tasksRef = useRef<Conversation[]>([]);
-  tasksRef.current = tasks;
 
   const markTaskRunning = useCallback(
     (conversationId: string, running: boolean) => {
@@ -175,8 +172,9 @@ export function useChats() {
         if (!res.ok) {
           const error = await res.json();
 
-          if (error.code === "INVITE_REQUIRED") {
-            setModalState(error.detail);
+          const accessModal = accessModalFor(error.code, error.detail);
+          if (accessModal) {
+            setModalState(accessModal);
             setComposeError("forbidden");
           }
 
@@ -191,7 +189,7 @@ export function useChats() {
         const error =
           err instanceof Error ? err.message : "Failed to create a chat";
 
-        if (error !== "INVITE_REQUIRED") {
+        if (accessModalFor(error, null) === null) {
           setComposeError("chat-not-created");
         }
 

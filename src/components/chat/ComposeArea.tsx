@@ -20,7 +20,7 @@ import { useVoiceRecorder } from "@/src/hooks/useVoiceRecorder";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useChatDraft } from "@/src/hooks/useChatDraftStore";
-import { AccessInfoModalStatus, AccessInfoModal } from "../modals/accessInfo";
+import { AccessInfoModalStatus } from "../modals/accessInfo";
 import { notifyChatRouteChanged } from "@/src/hooks/useChatRoute";
 
 type ComposeAreaProps = {
@@ -350,7 +350,7 @@ export function ComposeArea({
                   `}
                   disabled={!canInteract}
                   onClick={() => {
-                    isRecording && stopRecording(true);
+                    if (isRecording) stopRecording(true);
                   }}
                 >
                   <CloseIcon className="text-foreground-secondary size-3.5" />
@@ -362,7 +362,7 @@ export function ComposeArea({
                     bg-primary cursor-pointer hover:bg-primary-hover transition-colors
                   `}
                   onClick={() => {
-                    isRecording && stopRecording(false);
+                    if (isRecording) stopRecording(false);
                   }}
                 >
                   <CheckIcon className="size-3 text-background" />

@@ -4,7 +4,6 @@ import LikeIcon from "@/src/icons/like.svg";
 import ErrorIcon from "@/src/icons/warning.svg";
 import ArrowIcon from "@/src/icons/arrowBasic.svg";
 import RetryIcon from "@/src/icons/retry.svg";
-import RedactIcon from "@/src/icons/redact.svg";
 
 import { MessageAttachment } from "./Attachment";
 import {
@@ -12,22 +11,23 @@ import {
   Attachment,
 } from "@/src/types/chat";
 
-import { useState, useEffect, useRef, SetStateAction } from "react";
+import { useState, useEffect, SetStateAction } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { format } from "date-fns";
 import { getDateFnsLocale } from "@/src/lib/date-fns-locale";
 import { formatTaskDateTime } from "@/src/lib/taskTime";
-import { MarkdownMessage } from "./MarkdownMessage";
 import { AssistantContent, stripFileTags } from "./AssistantContent";
 import { CopyButton } from "./Buttons";
 import { Step } from "./AgentStep";
 import { StepGroup, groupSteps } from "./StepGroup";
 import { ApprovalCard } from "./ApprovalCard";
-import { _Translator } from "next-intl";
 import { useConnection } from "../auth/ConnectionContext";
 import { EMPTY_ERROR_CODE } from "@/src/lib/streamError";
 
-function formatMessageTime(dateString: string): string {
+/** Translates a key of the namespace it was taken from; what the helpers below need of `useTranslations`. */
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+function useMessageTime(dateString: string): string {
   const t = useTranslations("message");
   const locale = useLocale();
   const dfLocale = getDateFnsLocale(locale);
@@ -182,7 +182,7 @@ function isStoppedPayload(text: string | null): boolean {
   }
 }
 
-function adaptText(text: string, status: string, t: _Translator<Record<string, any>>): [string, string | null] {
+function adaptText(text: string, status: string, t: Translate): [string, string | null] {
   if (status !== "error") {
     return [text, null];
   }
@@ -251,7 +251,7 @@ function adaptText(text: string, status: string, t: _Translator<Record<string, a
   }
 }
 
-function formatDuration(ms: number, t: _Translator<Record<string, any>>): string {
+function formatDuration(ms: number, t: Translate): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
 
   if (seconds < 60) {
@@ -353,13 +353,16 @@ export function MessageBubble({
   const locale = useLocale();
   const system_messages_t = useTranslations("systemMessages");
 
-  const time = formatMessageTime(createdAt);
+  const time = useMessageTime(createdAt);
   const [isStepsExtended, setIsStepsExtended] = useState(
     status === "pending",
   );
-  useEffect(() => {
+  // Open while the message is pending, close when it is done (adjusted while rendering, not in an effect)
+  const [stepsStatus, setStepsStatus] = useState(status);
+  if (status !== stepsStatus) {
+    setStepsStatus(status);
     setIsStepsExtended(status === "pending");
-  }, [status]);
+  }
   // Bumped on every manual open so tool steps and groups remount collapsed.
   const [stepsResetKey, setStepsResetKey] = useState(0);
   steps = steps ? steps : [];

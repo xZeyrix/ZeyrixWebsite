@@ -57,7 +57,6 @@ export function ChatArea({
   applyToolUse,
   error,
   retrySendMessage,
-  closeToBottom,
   shouldScroll,
   setCloseToBottom,
   setShouldScroll,
@@ -103,7 +102,7 @@ export function ChatArea({
   const listMounted = showMessages && !showCustomEmpty;
 
   const lastItem = items.at(-1);
-  followActiveRef.current = Boolean(
+  const followActive = Boolean(
     lastItem &&
       (lastItem.kind === "live_session"
         ? lastItem.status === "active"
@@ -111,6 +110,9 @@ export function ChatArea({
           (lastItem.status === "pending" ||
             lastItem.status === "approval_required")),
   );
+  useLayoutEffect(() => {
+    followActiveRef.current = followActive;
+  }, [followActive]);
 
   /** Keep the parent's "scroll to bottom" button state in sync with reality. */
   const syncCloseToBottom = useCallback(() => {
@@ -198,7 +200,7 @@ export function ChatArea({
 
       setShouldScroll(false);
     }
-  }, [shouldScroll]);
+  }, [shouldScroll, setShouldScroll]);
 
   // Track user intent: any upward gesture detaches auto-scroll, scrolling back
   // to the bottom re-attaches it.
@@ -282,7 +284,7 @@ export function ChatArea({
       window.removeEventListener("keydown", handleKeyDown);
       touchingRef.current = false;
     };
-  }, [listMounted, chatId, syncCloseToBottom]);
+  }, [listMounted, chatId, syncCloseToBottom, setCloseToBottom]);
 
   useLayoutEffect(() => {
     if (prevChatIdRef.current === chatId) return;
@@ -337,7 +339,7 @@ export function ChatArea({
 
     // Only the active (last) agent message drives auto-scroll.
     requestFollow();
-  }, [items, listMounted, chatId, requestFollow]);
+  }, [items, listMounted, chatId, requestFollow, syncCloseToBottom]);
 
   // Streaming text / steps grow the content without necessarily producing a new
   // `items` identity per frame; follow those height changes too.
@@ -355,18 +357,18 @@ export function ChatArea({
     return () => ro.disconnect();
   }, [listMounted, chatId, requestFollow, syncCloseToBottom]);
 
-  const emptyTitleRef = useRef<string | null>(null);
-  if (emptyTitleRef.current === null) {
-    const titles = [
-      t("title1"),
-      t("title2"),
-      t("title3"),
-      t("title4"),
-      t("title5"),
-      t("title6"),
-    ];
-    emptyTitleRef.current = titles[Math.floor(Math.random() * titles.length)]!;
-  }
+  const emptyTitles = [
+    t("title1"),
+    t("title2"),
+    t("title3"),
+    t("title4"),
+    t("title5"),
+    t("title6"),
+  ];
+  // One title is picked when the chat opens and stays while it is shown.
+  const [emptyTitleIndex] = useState(() =>
+    Math.floor(Math.random() * emptyTitles.length),
+  );
 
   if (showLoading && compactEmptyState) {
     return (
@@ -412,7 +414,7 @@ export function ChatArea({
     return (
       <h1 className="font-display-ru text-display text-foreground-secondary text-[clamp(2rem,5vw,3rem)] text-center px-6 max-w-[95vw]">
         <MainLogo className="inline-block text-[clamp(2rem,5vw,3rem)] shrink-0 text-primary mr-3 align-middle" />
-        {emptyTitleRef.current}
+        {emptyTitles[emptyTitleIndex]}
       </h1>
     );
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CopyButton } from "./Buttons";
 
@@ -219,45 +219,45 @@ export const MarkdownMessage = memo(function MarkdownMessage({
   text,
   streaming = false,
 }: Props) {
-  const components = useMemo(
+  const components = useMemo<Components>(
     () => ({
-      h1: ({ children }: any) => (
+      h1: ({ children }) => (
         <h1 className="text-h1 text-foreground mt-6 mb-3 first:mt-0">
           {children}
         </h1>
       ),
-      h2: ({ children }: any) => (
+      h2: ({ children }) => (
         <h2 className="text-h2 text-foreground mt-5 mb-2 first:mt-0">
           {children}
         </h2>
       ),
-      h3: ({ children }: any) => (
+      h3: ({ children }) => (
         <h3 className="text-h3 text-foreground mt-4 mb-2 first:mt-0">
           {children}
         </h3>
       ),
-      h4: ({ children }: any) => (
+      h4: ({ children }) => (
         <h4 className="text-h4 text-foreground mt-4 mb-1.5 first:mt-0">
           {children}
         </h4>
       ),
-      p: ({ children }: any) => (
+      p: ({ children }) => (
         <p className="text-body text-foreground my-2 first:mt-0 last:mb-0">
           {children}
         </p>
       ),
-      ul: ({ children }: any) => (
+      ul: ({ children }) => (
         <ul className="my-2 ml-5 list-disc space-y-1 text-body">{children}</ul>
       ),
-      ol: ({ children }: any) => (
+      ol: ({ children }) => (
         <ol className="my-2 ml-5 list-decimal space-y-1 text-body">
           {children}
         </ol>
       ),
-      li: ({ children }: any) => (
+      li: ({ children }) => (
         <li className="text-body text-foreground leading-[1.65]">{children}</li>
       ),
-      a: ({ href, children }: any) => (
+      a: ({ href, children }) => (
         <a
           href={href}
           target="_blank"
@@ -267,23 +267,23 @@ export const MarkdownMessage = memo(function MarkdownMessage({
           {children}
         </a>
       ),
-      strong: ({ children }: any) => (
+      strong: ({ children }) => (
         <strong className="font-semibold text-foreground">{children}</strong>
       ),
-      em: ({ children }: any) => (
+      em: ({ children }) => (
         <em className="italic text-foreground-secondary">{children}</em>
       ),
-      del: ({ children }: any) => (
+      del: ({ children }) => (
         <del className="line-through text-foreground-muted">{children}</del>
       ),
       hr: () => <hr className="my-5 border-border" />,
-      blockquote: ({ children }: any) => (
+      blockquote: ({ children }) => (
         <blockquote className="my-3 border-l-2 border-primary-outline pl-4 text-foreground-secondary italic">
           {children}
         </blockquote>
       ),
 
-      table: ({ children }: any) => (
+      table: ({ children }) => (
         <div
           className="my-4 w-full min-w-0 max-w-full overflow-x-auto rounded-lg border border-border"
           style={{
@@ -297,27 +297,27 @@ export const MarkdownMessage = memo(function MarkdownMessage({
           </table>
         </div>
       ),
-      thead: ({ children }: any) => (
+      thead: ({ children }) => (
         <thead className="bg-elevated">{children}</thead>
       ),
-      tbody: ({ children }: any) => (
+      tbody: ({ children }) => (
         <tbody className="divide-y divide-border">{children}</tbody>
       ),
-      tr: ({ children }: any) => <tr className="border-border">{children}</tr>,
-      th: ({ children }: any) => (
+      tr: ({ children }) => <tr className="border-border">{children}</tr>,
+      th: ({ children }) => (
         <th className="border-b border-border px-3 py-2.5 text-left font-medium text-foreground whitespace-nowrap">
           {children}
         </th>
       ),
-      td: ({ children }: any) => (
+      td: ({ children }) => (
         <td className="px-3 py-2.5 text-foreground-secondary border-border">
           {children}
         </td>
       ),
 
-      pre: ({ children }: any) => <>{children}</>,
+      pre: ({ children }) => <>{children}</>,
 
-      code: ({ children, className, ...props }: any) => {
+      code: ({ children, className, ...props }) => {
         const match = /language-(\w+)/.exec(className || "");
         const language = match?.[1];
         const isInline = !className;

@@ -31,14 +31,14 @@ export function useVoiceRecorder({
   const chunksRef = useRef<Blob[]>([]);
   const animationFrameRef = useRef<number | null>(null);
 
-  const stopAnimation = () => {
+  const stopAnimation = useCallback(() => {
     if (animationFrameRef.current !== null) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
     }
-  };
+  }, []);
 
-  const cleanup = async () => {
+  const cleanup = useCallback(async () => {
     stopAnimation();
 
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -53,9 +53,11 @@ export function useVoiceRecorder({
     audioContextRef.current = null;
 
     setWaveform([]);
-  };
+  }, [stopAnimation]);
 
   const updateVolume = useCallback(() => {
+    // A declaration of its own, so that the frame can ask for the next frame of itself.
+    function tick() {
     const analyser = analyserRef.current;
     if (!analyser) return;
 
@@ -88,7 +90,10 @@ export function useVoiceRecorder({
       });
     }
 
-    animationFrameRef.current = requestAnimationFrame(updateVolume);
+    animationFrameRef.current = requestAnimationFrame(tick);
+    }
+
+    tick();
   }, []);
 
   useEffect(() => {
@@ -232,7 +237,7 @@ export function useVoiceRecorder({
 
       return;
     }
-  }, [isRecording, onRecordingFinished, updateVolume]);
+  }, [isRecording, onRecordingFinished, updateVolume, cleanup]);
 
   const stopRecording = useCallback((aborted: boolean) => {
     isRecordingAbortedRef.current = aborted;
@@ -243,7 +248,7 @@ export function useVoiceRecorder({
     return () => {
       cleanup();
     };
-  }, []);
+  }, [cleanup]);
 
   return {
     isRecording,

@@ -90,7 +90,7 @@ export type ApprovalDetails = {
   actionSummary: string;
   affectRows: number;
   reversible: boolean;
-  paramsPreview: any;
+  paramsPreview: unknown;
   status:
     | "pending"
     | "approved"

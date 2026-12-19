@@ -1,8 +1,9 @@
+import type { ComponentType, SVGProps } from "react";
 import ArrowIcon from "@/src/icons/arrow.svg";
 import { useRouter } from "next/navigation";
 
 type ContactButtonProps = {
-    Icon: any;
+    Icon: ComponentType<SVGProps<SVGSVGElement>>;
     name: string;
     note: string;
     url: string | null;

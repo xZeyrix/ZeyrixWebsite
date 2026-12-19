@@ -127,6 +127,8 @@ export default function TelegramLoginButton({
     if (!user) return;
 
     clearTelegramAuthHash();
+    // The login result comes back in the URL hash, which only the browser knows: it is external state to sync with.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError(null);
     void handleAuth(user);

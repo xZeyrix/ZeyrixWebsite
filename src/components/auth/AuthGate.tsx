@@ -40,7 +40,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authRetryKey, setAccess, setAuth, setState]);
+  }, [authRetryKey, setAccess, setAuth, setState, setUsername]);
 
   return <>{children}</>;
 }

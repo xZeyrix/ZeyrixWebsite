@@ -14,16 +14,16 @@ import {
   TimelineItem,
 } from "../types/chat";
 import { useLocale } from "next-intl";
+import { useLatest } from "./useLatest";
 import { useConnection } from "../components/auth/ConnectionContext";
 import { apiFetch } from "../lib/api";
-import { AccessInfoModalStatus } from "../components/modals/accessInfo";
+import { AccessInfoModalStatus, accessModalFor, accessModalFromStreamError } from "../components/modals/accessInfo";
 import type { LiveCallEndedInfo } from "./useLiveCall";
 import { cacheGeneratedFileIds } from "../lib/FileCache";
 import { isLiveRetraction, mergeStep, mergeStepList } from "../lib/stepMerge";
 import { closePhase, currentWorkSeconds } from "../lib/workTime";
 import { normalizeErrorText } from "../lib/streamError";
 import {
-  abortChatStream,
   endChatStream,
   clearLastStreamSnapshot,
   getLastStreamSnapshot,
@@ -102,7 +102,7 @@ function isConnectTimeoutError(err: unknown): boolean {
 function parseApiError(err: unknown): {
   code?: string;
   message: string;
-  detail?: AccessInfoModalStatus;
+  detail?: string;
 } {
   if (!(err instanceof Error)) {
     return { message: "Unknown error" };
@@ -119,7 +119,7 @@ function parseApiError(err: unknown): {
     const data = JSON.parse(err.message) as {
       code?: string;
       message?: string;
-      detail?: AccessInfoModalStatus;
+      detail?: string;
     };
     return {
       code: data.code,
@@ -289,8 +289,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
   });
   const [error, setError] = useState<string | null>(null);
   const previousChatIdRef = useRef<string | undefined>(chatId);
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
+  const messagesRef = useLatest(messages);
   const [shouldMessagesLoad, setShouldMessagesLoad] = useState(false);
 
   const timeline = mergeTimeline(liveSessions, messages);
@@ -334,6 +333,8 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
     setError(null);
 
     if (!chatId) {
+      // The previous chat must be gone before the next paint, which is why this runs in a layout effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMessages([]);
       setLiveSessions([]);
       setLoading(false);
@@ -804,217 +805,9 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
     }
   }
 
-  const sendMessage = useCallback(
-    async (
-      prompt: string,
-      attachments: Attachment[] = [],
-      fileIds: string[] = [],
-      newChatId?: string,
-    ) => {
-      const targetChatId = newChatId ?? chatId;
-      if (!targetChatId) return;
-
-      if (isChatStreaming(targetChatId)) return;
-
-      const userAbort = new AbortController();
-
-      const optimisticUserMsg: Message = {
-        id: crypto.randomUUID(),
-        role: "user",
-        status: "completed",
-        text: prompt,
-        attachments: attachments,
-        createdAt: new Date().toISOString(),
-        applyToolUse: applyToolUse,
-      };
-
-      const optimisticAgentMessage: Message = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        status: "pending",
-        text: "",
-        createdAt: new Date().toISOString(),
-        phaseStartedAt: Date.now(),
-        applyToolUse: applyToolUse,
-      };
-
-      const baseMessages =
-        targetChatId === chatId
-          ? messagesRef.current
-          : (getStreamMessages(targetChatId) ??
-            getOptimisticMessages(targetChatId));
-
-      const nextMessages = [
-        ...baseMessages,
-        optimisticUserMsg,
-        optimisticAgentMessage,
-      ];
-
-      setOptimisticMessages(targetChatId, nextMessages);
-      startChatStream(targetChatId, nextMessages, userAbort);
-      notifyTaskRunning(targetChatId, true);
-
-      if (targetChatId === chatId || !chatId) {
-        setMessages(nextMessages);
-        setLoading(false);
-        setError(null);
-      }
-
-      const updateLastAssistantMessage = (
-        updater: (message: Message) => Message,
-      ) => {
-        updateChatStreamMessages(targetChatId, (prev) => {
-          const index = prev.findLastIndex((m) => m.role === "assistant");
-          if (index === -1) return prev;
-          return prev.map((message, i) =>
-            i === index ? updater(message) : message,
-          );
-        });
-      };
-
-      let receivedStreamEvent = false;
-      let receivedTerminalEvent = false; // done / terminal error — do not resubscribe
-      let handoffToBackendTask = false;
-
-      try {
-        try {
-          await streamAI(
-            `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/ai/zeyrix/stream`,
-            {
-              chatId: targetChatId,
-              fileIds,
-              userPrompt: prompt,
-              locale: locale,
-              timezone: timezone,
-            },
-            (event) => {
-              receivedStreamEvent = true;
-              if (event.type === "done" || event.type === "error") {
-                receivedTerminalEvent = true;
-              }
-              handleStreamEvent(event, updateLastAssistantMessage);
-            },
-            userAbort.signal,
-          );
-        } catch (error) {
-          if (isAbortError(error) && userAbort.signal.aborted) {
-            updateChatStreamMessages(targetChatId, (prev) =>
-              prev.map((message, index) => {
-                if (
-                  index === prev.findLastIndex((m) => m.role === "assistant")
-                ) {
-                  return { ...message, status: "cancelled" };
-                }
-                return message;
-              }),
-            );
-            return;
-          }
-
-          const apiError = parseApiError(error);
-
-          if (apiError.code === "INVITE_REQUIRED") {
-            setModalState(apiError.detail ?? null);
-          }
-
-          // Only hand off if the assistant is still pending locally.
-          // Stream close after a successful run often throws STREAM_ERROR even
-          // when `done` was applied — never resubscribe in that case.
-          {
-            const live = getStreamMessages(targetChatId);
-            const lastAsst = live?.findLast((m) => m.role === "assistant");
-            const stillPending = lastAsst?.status === "pending";
-            if (
-              stillPending &&
-              !receivedTerminalEvent &&
-              (receivedStreamEvent || apiError.code === "STREAM_ERROR")
-            ) {
-              handoffToBackendTask = true;
-              return;
-            }
-          }
-
-          updateChatStreamMessages(targetChatId, (prev) => {
-            const next = [...prev];
-            const lastAgentIndex = next.findLastIndex(
-              (message) => message.role === "assistant",
-            );
-            if (lastAgentIndex !== -1) {
-              next.splice(lastAgentIndex, 1);
-            }
-
-            const lastUserIndex = next.findLastIndex(
-              (message) => message.role === "user",
-            );
-            if (lastUserIndex !== -1) {
-              next[lastUserIndex] = {
-                ...next[lastUserIndex],
-                status: "error",
-                notSent: true,
-                retrySendMessage: retrySendMessage,
-              };
-            }
-
-            return next;
-          });
-        }
-      } finally {
-        // Stream ended without `done` right after an approval request: settle
-        // as approval_required instead of leaving a never-finishing step.
-        if (!receivedTerminalEvent) settleAwaitingApproval(targetChatId);
-        const finalMessages = getStreamMessages(targetChatId);
-        if (finalMessages) {
-          setOptimisticMessages(targetChatId, finalMessages);
-          if (previousChatIdRef.current === targetChatId) {
-            setMessages(finalMessages);
-          }
-        }
-        endChatStream(targetChatId);
-
-        const lastAssistant = finalMessages?.findLast(
-          (m) => m.role === "assistant",
-        );
-        // Terminal statuses mean the run finished (or paused on approval).
-        // Force isTaskRunning=false so we never resubscribe to a finished task.
-        const finishedLocally =
-          lastAssistant != null &&
-          (lastAssistant.status === "completed" ||
-            lastAssistant.status === "approval_required" ||
-            lastAssistant.status === "error" ||
-            lastAssistant.status === "cancelled");
-
-        if (handoffToBackendTask && !finishedLocally && !receivedTerminalEvent) {
-          notifyTaskRunning(targetChatId, true);
-          void import("../lib/chatTaskStream").then(({ subscribeToChatTask }) =>
-            subscribeToChatTask(targetChatId, "chat", {
-              onEnded: (id) => notifyTaskRunning(id, false),
-            }),
-          );
-        } else {
-          // Clear isTaskRunning so load/visibility won't call
-          // subscribe_to_task for an already-finished generation.
-          notifyTaskRunning(targetChatId, false);
-        }
-      }
-    },
-    [chatId, locale, timezone, setModalState],
-  );
-
-  async function retrySendMessage(id: string, prompt: string, attachments: Attachment[], deleteFromLocal: boolean = true) {
-    if (deleteFromLocal) {
-      setMessages((prev) =>
-        prev.filter((message) => message.id !== id)
-      );
-    }
-
-    const fileIds = attachments.map((attachment) => attachment.fileId)
-
-    try {
-      await sendMessage(prompt, attachments, fileIds)
-    } catch(error) {
-
-    }
-  }
+  // The stream handlers live longer than one render: they call the versions of the latest one.
+  const handleStreamEventRef = useLatest(handleStreamEvent);
+  const retrySendMessageRef = useLatest(retrySendMessage);
 
   const applyToolUse = useCallback(
     async (
@@ -1112,7 +905,11 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
               if (event.type === "done" || event.type === "error") {
                 receivedTerminalEvent = true;
               }
-              handleStreamEvent(event, updateApproveRequiredMessage);
+              if (event.type === "error") {
+                const accessModal = accessModalFromStreamError(event.message);
+                if (accessModal) setModalState(accessModal);
+              }
+              handleStreamEventRef.current(event, updateApproveRequiredMessage);
             },
             userAbort.signal,
           );
@@ -1133,8 +930,9 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
 
           const apiError = parseApiError(err);
 
-          if (apiError.code === "INVITE_REQUIRED") {
-            setModalState(apiError.detail ?? null);
+          const accessModal = accessModalFor(apiError.code, apiError.detail);
+          if (accessModal) {
+            setModalState(accessModal);
           }
 
           {
@@ -1214,8 +1012,226 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
         }
       }
     },
-    [locale, timezone, setModalState],
+    [locale, timezone, setModalState, messagesRef, handleStreamEventRef],
   );
+
+  const sendMessage = useCallback(
+    async (
+      prompt: string,
+      attachments: Attachment[] = [],
+      fileIds: string[] = [],
+      newChatId?: string,
+    ) => {
+      const targetChatId = newChatId ?? chatId;
+      if (!targetChatId) return;
+
+      if (isChatStreaming(targetChatId)) return;
+
+      const userAbort = new AbortController();
+
+      const optimisticUserMsg: Message = {
+        id: crypto.randomUUID(),
+        role: "user",
+        status: "completed",
+        text: prompt,
+        attachments: attachments,
+        createdAt: new Date().toISOString(),
+        applyToolUse: applyToolUse,
+      };
+
+      const optimisticAgentMessage: Message = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        status: "pending",
+        text: "",
+        createdAt: new Date().toISOString(),
+        phaseStartedAt: Date.now(),
+        applyToolUse: applyToolUse,
+      };
+
+      const baseMessages =
+        targetChatId === chatId
+          ? messagesRef.current
+          : (getStreamMessages(targetChatId) ??
+            getOptimisticMessages(targetChatId));
+
+      const nextMessages = [
+        ...baseMessages,
+        optimisticUserMsg,
+        optimisticAgentMessage,
+      ];
+
+      setOptimisticMessages(targetChatId, nextMessages);
+      startChatStream(targetChatId, nextMessages, userAbort);
+      notifyTaskRunning(targetChatId, true);
+
+      if (targetChatId === chatId || !chatId) {
+        setMessages(nextMessages);
+        setLoading(false);
+        setError(null);
+      }
+
+      const updateLastAssistantMessage = (
+        updater: (message: Message) => Message,
+      ) => {
+        updateChatStreamMessages(targetChatId, (prev) => {
+          const index = prev.findLastIndex((m) => m.role === "assistant");
+          if (index === -1) return prev;
+          return prev.map((message, i) =>
+            i === index ? updater(message) : message,
+          );
+        });
+      };
+
+      let receivedStreamEvent = false;
+      let receivedTerminalEvent = false; // done / terminal error — do not resubscribe
+      let handoffToBackendTask = false;
+
+      try {
+        try {
+          await streamAI(
+            `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/ai/zeyrix/stream`,
+            {
+              chatId: targetChatId,
+              fileIds,
+              userPrompt: prompt,
+              locale: locale,
+              timezone: timezone,
+            },
+            (event) => {
+              receivedStreamEvent = true;
+              if (event.type === "done" || event.type === "error") {
+                receivedTerminalEvent = true;
+              }
+              if (event.type === "error") {
+                const accessModal = accessModalFromStreamError(event.message);
+                if (accessModal) setModalState(accessModal);
+              }
+              handleStreamEventRef.current(event, updateLastAssistantMessage);
+            },
+            userAbort.signal,
+          );
+        } catch (error) {
+          if (isAbortError(error) && userAbort.signal.aborted) {
+            updateChatStreamMessages(targetChatId, (prev) =>
+              prev.map((message, index) => {
+                if (
+                  index === prev.findLastIndex((m) => m.role === "assistant")
+                ) {
+                  return { ...message, status: "cancelled" };
+                }
+                return message;
+              }),
+            );
+            return;
+          }
+
+          const apiError = parseApiError(error);
+
+          const accessModal = accessModalFor(apiError.code, apiError.detail);
+          if (accessModal) {
+            setModalState(accessModal);
+          }
+
+          // Only hand off if the assistant is still pending locally.
+          // Stream close after a successful run often throws STREAM_ERROR even
+          // when `done` was applied — never resubscribe in that case.
+          {
+            const live = getStreamMessages(targetChatId);
+            const lastAsst = live?.findLast((m) => m.role === "assistant");
+            const stillPending = lastAsst?.status === "pending";
+            if (
+              stillPending &&
+              !receivedTerminalEvent &&
+              (receivedStreamEvent || apiError.code === "STREAM_ERROR")
+            ) {
+              handoffToBackendTask = true;
+              return;
+            }
+          }
+
+          updateChatStreamMessages(targetChatId, (prev) => {
+            const next = [...prev];
+            const lastAgentIndex = next.findLastIndex(
+              (message) => message.role === "assistant",
+            );
+            if (lastAgentIndex !== -1) {
+              next.splice(lastAgentIndex, 1);
+            }
+
+            const lastUserIndex = next.findLastIndex(
+              (message) => message.role === "user",
+            );
+            if (lastUserIndex !== -1) {
+              next[lastUserIndex] = {
+                ...next[lastUserIndex],
+                status: "error",
+                notSent: true,
+                retrySendMessage: (...args) => retrySendMessageRef.current(...args),
+              };
+            }
+
+            return next;
+          });
+        }
+      } finally {
+        // Stream ended without `done` right after an approval request: settle
+        // as approval_required instead of leaving a never-finishing step.
+        if (!receivedTerminalEvent) settleAwaitingApproval(targetChatId);
+        const finalMessages = getStreamMessages(targetChatId);
+        if (finalMessages) {
+          setOptimisticMessages(targetChatId, finalMessages);
+          if (previousChatIdRef.current === targetChatId) {
+            setMessages(finalMessages);
+          }
+        }
+        endChatStream(targetChatId);
+
+        const lastAssistant = finalMessages?.findLast(
+          (m) => m.role === "assistant",
+        );
+        // Terminal statuses mean the run finished (or paused on approval).
+        // Force isTaskRunning=false so we never resubscribe to a finished task.
+        const finishedLocally =
+          lastAssistant != null &&
+          (lastAssistant.status === "completed" ||
+            lastAssistant.status === "approval_required" ||
+            lastAssistant.status === "error" ||
+            lastAssistant.status === "cancelled");
+
+        if (handoffToBackendTask && !finishedLocally && !receivedTerminalEvent) {
+          notifyTaskRunning(targetChatId, true);
+          void import("../lib/chatTaskStream").then(({ subscribeToChatTask }) =>
+            subscribeToChatTask(targetChatId, "chat", {
+              onEnded: (id) => notifyTaskRunning(id, false),
+            }),
+          );
+        } else {
+          // Clear isTaskRunning so load/visibility won't call
+          // subscribe_to_task for an already-finished generation.
+          notifyTaskRunning(targetChatId, false);
+        }
+      }
+    },
+    [chatId, locale, timezone, setModalState, messagesRef, applyToolUse, handleStreamEventRef, retrySendMessageRef],
+  );
+
+  async function retrySendMessage(id: string, prompt: string, attachments: Attachment[], deleteFromLocal: boolean = true) {
+    if (deleteFromLocal) {
+      setMessages((prev) =>
+        prev.filter((message) => message.id !== id)
+      );
+    }
+
+    const fileIds = attachments.map((attachment) => attachment.fileId)
+
+    try {
+      await sendMessage(prompt, attachments, fileIds)
+    } catch {
+      // sendMessage shows its own errors
+    }
+  }
+
 
   const [stopping, setStopping] = useState(false);
   const stoppingRef = useRef(false);
@@ -1276,7 +1292,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
         stoppingRef.current = false;
         setStopping(false);
       });
-  }, [chatId, kind]);
+  }, [chatId, kind, messagesRef]);
 
   return {
     messages,

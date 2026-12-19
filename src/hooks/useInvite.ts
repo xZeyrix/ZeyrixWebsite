@@ -34,7 +34,7 @@ export function useInvite(token?: string) {
         }
 
         setAccess("granted");
-    }, [token])
+    }, [token, setAccess])
 
     return { getInvite, activateInvite };
 }

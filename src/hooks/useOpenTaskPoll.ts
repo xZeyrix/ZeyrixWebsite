@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLatest } from "./useLatest";
 import type { Message } from "../types/chat";
 import { isChatStreaming } from "./chatStreamStore";
 import {
@@ -38,14 +39,10 @@ export function useOpenTaskPoll({
   onStreamEnded?: () => void;
 }) {
   const inFlightRef = useRef(false);
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
-  const nextRunAtRef = useRef(nextRunAt);
-  nextRunAtRef.current = nextRunAt;
-  const onStreamEndedRef = useRef(onStreamEnded);
-  onStreamEndedRef.current = onStreamEnded;
-  const taskIdRef = useRef(taskId);
-  taskIdRef.current = taskId;
+  const messagesRef = useLatest(messages);
+  const nextRunAtRef = useLatest(nextRunAt);
+  const onStreamEndedRef = useLatest(onStreamEnded);
+  const taskIdRef = useLatest(taskId);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -125,5 +122,5 @@ export function useOpenTaskPoll({
       abortRef.current = null;
       inFlightRef.current = false;
     };
-  }, [enabled, taskId, nextRunAt, messagesReady]);
+  }, [enabled, taskId, nextRunAt, messagesReady, messagesRef, nextRunAtRef, onStreamEndedRef, taskIdRef]);
 }

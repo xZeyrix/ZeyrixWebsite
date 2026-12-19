@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { apiFetch } from "@/src/lib/api";
+import { useLatest } from "@/src/hooks/useLatest";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!;
 const MAX_ATTEMPTS = 3;
@@ -18,6 +19,8 @@ export default function TurnstileWidget({ onSuccess }: TurnstileWidgetProps) {
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
+  // The widget lives longer than a render: it has to call the handler of the latest one
+  const handleTokenRef = useLatest(handleToken);
 
   useEffect(() => {
     if (
@@ -32,7 +35,7 @@ export default function TurnstileWidget({ onSuccess }: TurnstileWidgetProps) {
       sitekey: SITE_KEY,
       theme: "dark",
       callback: async (token) => {
-        await handleToken(token);
+        await handleTokenRef.current(token);
       },
       "expired-callback": () => {
         if (widgetIdRef.current) window.turnstile.reset(widgetIdRef.current);
@@ -46,7 +49,7 @@ export default function TurnstileWidget({ onSuccess }: TurnstileWidgetProps) {
       if (widgetIdRef.current) window.turnstile.remove(widgetIdRef.current);
       widgetIdRef.current = null;
     };
-  }, [scriptLoaded, blocked]);
+  }, [scriptLoaded, blocked, handleTokenRef]);
 
   function registerFailure(message: string) {
     attemptsRef.current += 1;
