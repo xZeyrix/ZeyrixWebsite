@@ -27,6 +27,8 @@ export default function LegalSectionNav() {
       }))
       .filter((section) => section.id && section.title);
 
+    // The sections are read from the rendered page (the DOM is the external system here).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSections(nextSections);
 
     if (!nextSections.length) {
