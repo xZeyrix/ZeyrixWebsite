@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useChats } from "@/src/hooks/useChats";
@@ -16,6 +17,7 @@ import { useTranslations } from "next-intl";
 import ErrorIcon from "@/src/icons/warning.svg";
 import { useChatRoute } from "@/src/hooks/useChatRoute";
 import { ConversationKind } from "@/src/types/chat";
+import { localePath } from "@/src/lib/localePath";
 
 export default function ChatLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("accessDisabled");
@@ -49,10 +51,13 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
 
   const route = useChatRoute(pathname);
 
-  // Sync sidebar tab with current route kind
-  useEffect(() => {
-    if (route?.kind) setSidebarView(route.kind);
-  }, [route?.kind]);
+  // Sync the sidebar tab with the kind of the current route (adjusted while rendering, not in an effect)
+  const routeKind = route?.kind;
+  const [syncedRouteKind, setSyncedRouteKind] = useState<ConversationKind | undefined>(undefined);
+  if (routeKind !== syncedRouteKind) {
+    setSyncedRouteKind(routeKind);
+    if (routeKind) setSidebarView(routeKind);
+  }
 
   const isConversationExist = route
     ? route.kind === "chat"
@@ -116,12 +121,20 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
                 </p>
               </div>
 
-              <button
-                className="border shrink-0 border-background text-background text-btn py-1.5 px-3 rounded-lg hover:cursor-pointer hover:bg-border/20"
-                onClick={() => setIsGetAccessModalOpen(true)}
-              >
-                {t("getAccess")}
-              </button>
+              <div className="flex shrink-0 flex-row gap-2">
+                <Link
+                  href={localePath(locale, "/plans/")}
+                  className="border shrink-0 border-background text-background text-btn py-1.5 px-3 rounded-lg hover:bg-border/20"
+                >
+                  {t("viewPlans")}
+                </Link>
+                <button
+                  className="border shrink-0 border-background text-background text-btn py-1.5 px-3 rounded-lg hover:cursor-pointer hover:bg-border/20"
+                  onClick={() => setIsGetAccessModalOpen(true)}
+                >
+                  {t("getAccess")}
+                </button>
+              </div>
             </div>
           )}
 

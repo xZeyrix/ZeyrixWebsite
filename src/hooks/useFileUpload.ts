@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useCallback, Dispatch, SetStateAction } from "react";
+import { useCallback, Dispatch, SetStateAction } from "react";
 import type { PendingAttachment, PresignResponse } from "@/src/types/chat";
 import { cacheFile } from "../lib/FileCache";
 import { useChatDraft } from "./useChatDraftStore";
-import { AccessInfoModalStatus } from "../components/modals/accessInfo";
+import { AccessInfoModalStatus, accessModalFor } from "../components/modals/accessInfo";
 import { apiFetch } from "../lib/api";
 
 export function useFileUpload(setModalState: Dispatch<SetStateAction<AccessInfoModalStatus | null>>, chatId?: string) {
@@ -24,10 +24,6 @@ export function useFileUpload(setModalState: Dispatch<SetStateAction<AccessInfoM
     setAttachments((prev) => prev.filter((a) => a.localId !== localId));
   }, [setAttachments]);
 
-  function isImage(file: File): boolean {
-    return file.type.startsWith("image/");
-  }
-
   const uploadFile = useCallback(async (file: File): Promise<string> => {
     // Step 1: presign
     const presignRes = await apiFetch("/api/files/presign", {
@@ -44,8 +40,9 @@ export function useFileUpload(setModalState: Dispatch<SetStateAction<AccessInfoM
     if (!presignRes.ok) {
       const error = await presignRes.json();
 
-      if (error.code === "INVITE_REQUIRED") {
-        setModalState(error.detail);
+      const accessModal = accessModalFor(error.code, error.detail);
+      if (accessModal) {
+        setModalState(accessModal);
       }
 
       throw new Error(`${presignRes.status}`);
@@ -72,7 +69,7 @@ export function useFileUpload(setModalState: Dispatch<SetStateAction<AccessInfoM
     }).catch(() => {});
 
     return fileId;
-  }, []);
+  }, [setModalState]);
 
   const addAttachment = useCallback(
     async (file: File) => {
@@ -119,8 +116,9 @@ export function useFileUpload(setModalState: Dispatch<SetStateAction<AccessInfoM
       if (!res.ok) {
         const error = await res.json();
 
-        if (error.code === "INVITE_REQUIRED") {
-          setModalState(error.detail);
+        const accessModal = accessModalFor(error.code, error.detail);
+        if (accessModal) {
+          setModalState(accessModal);
         }
 
         throw new Error(`${res.status}`);
@@ -134,7 +132,7 @@ export function useFileUpload(setModalState: Dispatch<SetStateAction<AccessInfoM
         err instanceof Error ? err : new Error("Failed to transcribe a file");
       throw error;
     }
-  }, [uploadFile]);
+  }, [uploadFile, setModalState]);
 
   return {
     attachments,

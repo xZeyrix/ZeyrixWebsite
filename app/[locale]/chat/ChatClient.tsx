@@ -163,7 +163,9 @@ export default function ChatClient({
             <AccessInfoModal
               status={AccessInfoModalState}
               onClose={() => {
-                setAccess("disabled");
+                if (AccessInfoModalState.code === "CREDITS_EXHAUSTED") {
+                  setAccess("disabled");
+                }
                 setAccessInfoModalState(null);
               }}
             />
@@ -219,7 +221,9 @@ export default function ChatClient({
           <AccessInfoModal
             status={AccessInfoModalState}
             onClose={() => {
-              setAccess("disabled");
+              if (AccessInfoModalState.code === "CREDITS_EXHAUSTED") {
+                setAccess("disabled");
+              }
               setAccessInfoModalState(null);
             }}
           />

@@ -1,11 +1,11 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useInvite } from "@/src/hooks/useInvite";
 import { AccessInvite } from "@/src/types/chat";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
-import { useTranslations, useLocale, _Translator } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import ErrorIcon from "@/src/icons/warning.svg";
 
 // ---------- helpers ----------
@@ -26,7 +26,7 @@ function isPast(iso?: string) {
   return new Date(iso).getTime() <= Date.now();
 }
 
-function formatCountdown(t: _Translator<Record<string, any>>, iso?: string) {
+function formatCountdown(t: (key: string) => string, iso?: string) {
   if (!iso) return null;
   const diff = new Date(iso).getTime() - Date.now();
   if (diff <= 0) return null;
@@ -108,12 +108,19 @@ function IconBlocked() {
 
 // ---------- main component ----------
 
+const subscribeToNothing = () => () => {};
+
 type ViewState = "loading" | "notFound" | "pending" | "expired" | "unavailable" | "activated";
 
 export default function InviteActivation() {
   const router = useRouter();
   const pathname = usePathname();
-  const [queryToken, setQueryToken] = useState<string | null>(null);
+  // The token may come in the query string; the static export cannot know it when it renders the page.
+  const queryToken = useSyncExternalStore(
+    subscribeToNothing,
+    () => new URLSearchParams(window.location.search).get("token"),
+    () => null,
+  );
   const pathSegments = pathname.split("/").filter(Boolean);
   const inviteSegmentIndex = pathSegments.indexOf("invite");
   const token = queryToken ??
@@ -133,10 +140,6 @@ export default function InviteActivation() {
   const locale = useLocale();
 
   const mounted = useRef(true);
-  useEffect(() => {
-    setQueryToken(new URLSearchParams(window.location.search).get("token"));
-  }, [pathname]);
-
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -171,13 +174,13 @@ export default function InviteActivation() {
     try {
       await activateInvite();
       setJustActivated(true);
-    } catch (e) {
+    } catch {
       if (!mounted.current) return;
       setError(t("failedToActivate"));
     } finally {
       if (mounted.current) setActivating(false);
     }
-  }, [activateInvite, getInvite]);
+  }, [activateInvite, t]);
 
   const goToAgent = useCallback(() => {
     router.push("/chat");

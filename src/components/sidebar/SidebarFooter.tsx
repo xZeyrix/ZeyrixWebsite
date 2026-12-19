@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSidebar } from "./SidebarContext";
 import { apiFetch } from "@/src/lib/api";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
+import SparklesIcon from "@/src/icons/sparkles.svg";
+import { localePath } from "@/src/lib/localePath";
 
 type User = {
   id: number;
@@ -95,6 +98,19 @@ export function SidebarFooter() {
           "
           role="menu"
         >
+          <Link
+            role="menuitem"
+            href={localePath(locale, "/plans/")}
+            onClick={() => setMenuOpen(false)}
+            className="
+              w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+              text-left text-body-sm text-foreground-secondary
+              hover:bg-border/40 hover:cursor-pointer
+            "
+          >
+            <SparklesIcon className="size-4 shrink-0" aria-hidden />
+            <span>{t("plans")}</span>
+          </Link>
           <button
             type="button"
             role="menuitem"
@@ -152,6 +168,8 @@ export function SidebarFooter() {
       >
         <div className="size-8 rounded-full overflow-hidden bg-surface border border-border shrink-0 flex items-center justify-center">
           {user.avatar ? (
+            // The avatar is an external picture of the account, which the static export cannot optimize.
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={user.avatar}
               alt={user.name}

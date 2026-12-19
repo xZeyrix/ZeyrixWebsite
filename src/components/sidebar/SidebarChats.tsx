@@ -1,7 +1,7 @@
 "use client";
 
 import DotsIcon from "@/src/icons/dots.svg";
-import { Chat, Conversation, ConversationKind } from "@/src/types/chat";
+import { Conversation, ConversationKind } from "@/src/types/chat";
 import { usePathname } from "next/navigation";
 import RenameIcon from "@/src/icons/rename.svg";
 import DeleteIcon from "@/src/icons/delete.svg";
@@ -81,9 +81,12 @@ function AIChat({
     setIsRenaming(true);
   };
 
-  useEffect(() => {
+  // Follow the title that comes from the server (adjusted while rendering, not in an effect)
+  const [serverTitle, setServerTitle] = useState(title);
+  if (title !== serverTitle) {
+    setServerTitle(title);
     setTitle(title);
-  }, [title]);
+  }
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {

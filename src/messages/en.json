@@ -38,7 +38,8 @@
   "sidebarFooter": {
     "guest": "Guest",
     "logout": "Log out",
-    "loggingOut": "Logging out…"
+    "loggingOut": "Logging out…",
+    "plans": "Plans"
   },
   "composeArea": {
     "connectingPlaceholder": "Connecting...",
@@ -54,7 +55,7 @@
     "serverTranscribeError": "Speech transcription failed due to a server connection error. Please try again.",
     "chatNotCreatedError": "We couldn't create the chat. Please check your internet connection and try again.",
     "accessForbiddenError": "Your access has expired, so the request cannot be completed.",
-    "accessDisabled": "No access"
+    "accessDisabled": "Credits used up"
   },
   "toolApproval": {
     "title": "Confirmation required",
@@ -926,26 +927,26 @@
     }
   },
   "accessDisabled": {
-    "notActivatedShort": "Agent access is not activated yet.",
-    "notActivatedLong": "Agent access is not activated yet. Sending messages is unavailable until access is activated.",
-    "getAccess": "Get access",
+    "notActivatedShort": "You have used all credits of your plan for this period.",
+    "notActivatedLong": "You have used all credits of your plan for this period. Sending messages is unavailable until they come back or you get more.",
+    "getAccess": "Get more credits",
     "contactOverline": "/ GET IN TOUCH",
-    "contactTitle": "Get access",
-    "contactSubtitle": "Write to us and we’ll send you a personal link to activate access.",
-    "NOT_FOUND": "Access is no longer available",
-    "NOT_FOUND_DESCRIPTION": "Your access is no longer available, so you can’t continue using the agent.",
-    "EXPIRED": "Access expired",
-    "EXPIRED_DESCRIPTION": "Your access has expired, so you can’t continue using the agent.",
-    "EXHAUSTED": "Usage limit reached",
-    "EXHAUSTED_DESCRIPTION": "Your access has reached its usage limit, so you can’t continue using the agent.",
-    "REVOKED": "Access revoked",
-    "REVOKED_DESCRIPTION": "Your access was revoked by an admin, so you can’t continue using the agent.",
+    "contactTitle": "Get more credits",
+    "contactSubtitle": "Write to us and we’ll send you a personal link with more credits.",
     "gotIt": "Got it",
-    "messageForSupport": "Hello! I'd like to get access to the agent. Please send me a personal link to activate access.",
+    "messageForSupport": "Hello! I’d like to get more credits for the agent. Please send me a personal link.",
     "whatsappNote": "Usually reply within 1 hour",
     "telegramNote": "Usually reply within 1 hour",
     "instagramNote": "Usually reply within a few hours",
-    "contactNote": "Via a contact form or email"
+    "contactNote": "Via a contact form or email",
+    "CREDITS_EXHAUSTED": "Credits used up",
+    "CREDITS_EXHAUSTED_DESCRIPTION": "You have used all credits of your plan for this period, so you can’t continue using the agent until they come back.",
+    "CREDITS_EXHAUSTED_DESCRIPTION_WITH_DATE": "You have used all credits of your plan for this period. They come back on {date}.",
+    "NO_COMPLIANT_MODEL": "No suitable model right now",
+    "NO_COMPLIANT_MODEL_DESCRIPTION": "No model that meets the privacy settings of your plan is available at the moment. Your data was not sent anywhere. Try again in a few minutes.",
+    "SERVICE_OVERLOADED": "The service is busy",
+    "SERVICE_OVERLOADED_DESCRIPTION": "The service keeps its capacity for the paid plans right now. Try again in a minute.",
+    "viewPlans": "View plans"
   },
   "login": {
     "mainHeader": "Turn ideas into results",

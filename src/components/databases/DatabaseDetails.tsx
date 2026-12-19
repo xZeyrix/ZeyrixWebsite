@@ -8,6 +8,7 @@ import {
   hasDatabasePermission,
   isDatabaseOwner,
 } from "@/src/lib/databases";
+import { formatDate } from "@/src/lib/formatDate";
 import type { Database } from "@/src/types/database";
 import { DatabaseMembers } from "./DatabaseMembers";
 import { Badge, Button, Notice, TextField } from "./fields";
@@ -76,9 +77,7 @@ export function DatabaseDetails({ database, api, onEdit, onGone }: Props) {
     database.username !== null;
 
   const created = database.createdAt
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-        new Date(database.createdAt),
-      )
+    ? formatDate(database.createdAt, locale, { style: "medium" })
     : null;
 
   // Deleting a managed database destroys its data, so the name must be typed.
