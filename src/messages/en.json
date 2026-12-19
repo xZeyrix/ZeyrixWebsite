@@ -430,6 +430,88 @@
     "worksTitle": "What We’ve Built",
     "worksButton": "See More Projects →"
   },
+  "plans": {
+    "metaTitle": "Plans — Zeyrix",
+    "metaDescription": "Compare the Free, Plus, Pro and Max plans of ZeyrixAI: credits, databases, tasks and how your data is handled.",
+    "overline": "Plans",
+    "title": "Plans and credits",
+    "subtitle": "Every plan has credits that renew each period. Higher plans bring more credits, more databases and stricter handling of your data.",
+    "compareTitle": "Compare plans",
+    "paymentUnavailable": "Online payment is not available yet: plans can't be bought on the site for now.",
+    "comingSoon": "Coming soon",
+    "currentBadge": "Current",
+    "yourPlan": "Your current plan",
+    "creditsEveryWeek": "credits every week",
+    "creditsEveryMonth": "credits every month",
+    "name": {
+      "free": "Free",
+      "plus": "Plus",
+      "pro": "Pro",
+      "max": "Max"
+    },
+    "tagline": {
+      "free": "Try the agent on your own data.",
+      "plus": "For regular personal use and a managed database of your own.",
+      "pro": "For heavier work and stricter privacy.",
+      "max": "The most credits, databases and capacity."
+    },
+    "feature": {
+      "managedDatabases": "{count, plural, one {# managed database} other {# managed databases}}",
+      "noManagedDatabases": "No managed databases",
+      "totalDatabases": "{count, plural, one {Up to # connected database} other {Up to # connected databases}}",
+      "parallelTasks": "{count, plural, one {# task running at a time} other {# tasks running at a time}}",
+      "rateLimitsStandard": "Standard request rate limits",
+      "rateLimitsHigher": "Request rate limits ×{multiplier}",
+      "premiumModels": "Premium models included",
+      "standardModels": "Standard models",
+      "personalDataHidden": "Personal data is replaced with labels before a model reads it",
+      "training": {
+        "may_train": "Models that learn from requests may be used",
+        "can_opt_out": "You can keep your requests out of model training",
+        "never": "Models that learn from requests are never used"
+      }
+    },
+    "current": {
+      "overline": "Your account",
+      "title": "{plan} plan",
+      "source": {
+        "free": "You are on the free plan.",
+        "invite": "Granted by invitation.",
+        "admin": "Administrator account.",
+        "payment": "Paid subscription."
+      },
+      "creditsLeft": "{left} of {granted} credits left",
+      "creditsRenew": "Credits renew on {date}",
+      "creditsMeter": "Credits left in this period",
+      "unlimited": "Credits don't limit administrator accounts.",
+      "activeUntil": "Active until {date}.",
+      "endsNoRenew": "Ends on {date} and will not renew.",
+      "anonymousNote": "This is an anonymous account, so it gets fewer credits than an account signed in with Telegram.",
+      "signInTitle": "See your plan and credits",
+      "signInText": "Sign in to see which plan you are on and how many credits are left.",
+      "signIn": "Sign in",
+      "loadFailedTitle": "Couldn't load your plan",
+      "loadFailedText": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "privacy": {
+      "overline": "Privacy",
+      "title": "Your data and model training",
+      "trainingAllowed": "Models that learn from requests may be used for your requests.",
+      "trainingNotUsed": "Models that learn from requests are not used for your requests.",
+      "personalDataHidden": "Personal data found in your requests is replaced with labels before a model reads it.",
+      "optOutLabel": "Keep my requests out of model training",
+      "optOutHint": "When on, only models that don't learn from requests are used for you.",
+      "saveFailed": "Couldn't save the choice. Try again.",
+      "choiceNeedsPlus": "On the Free plan the choice isn't available. The Plus plan lets you keep your requests out of model training.",
+      "choiceNotNeeded": "Your plan already excludes models that learn from requests, so there is nothing to switch."
+    },
+    "loadFailed": "Couldn't load the plans. Check your connection and try again.",
+    "retry": "Try again",
+    "moreTitle": "Need more credits?",
+    "moreText": "Write to us and we'll send you a personal link with more credits.",
+    "contactUs": "Contact us"
+  },
   "invite": {
     "failedToActivate": "Failed to activate the invitation. Please try again or contact the administrator.",
     "notFoundTitle": "Invitation not found",
