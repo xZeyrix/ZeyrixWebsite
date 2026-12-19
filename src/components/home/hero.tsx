@@ -1,31 +1,35 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { ButtonLink } from "@/src/components/reusable/ButtonLink";
+import { localePath } from "@/src/lib/localePath";
 
-export function MainHero() {
-    const t = useTranslations("home")
+export function Hero() {
+  const t = useTranslations("home.hero");
+  const locale = useLocale();
 
-    return (
-        <div className="relative h-dvh flex flex-col justify-center items-center px-6 gap-6">
-            <div className="
-                absolute h-full w-full main-hero bg-size-[auto_100%] bg-center bg-no-repeat -z-1
-                after:absolute after:inset-0 after:bg-radial-[circle_at_center] after:from-background after:via-background/50
-                after:to-transparent after:content-[''] after:from-20% after:via-50% after:to-80% opacity-5
-            " />
+  return (
+    <section className="relative flex min-h-dvh flex-col items-center justify-center gap-8 px-6 pb-16 pt-24 text-center">
+      <div
+        aria-hidden
+        className="
+          main-hero absolute inset-0 -z-10 bg-size-[auto_100%] bg-center bg-no-repeat opacity-5
+          after:absolute after:inset-0 after:content-[''] after:bg-radial-[circle_at_center]
+          after:from-background after:via-background/50 after:to-transparent after:from-20% after:via-50% after:to-80%
+        "
+      />
 
-            <div className="flex flex-col">
-                <p className="text-overline text-primary text-center">{t("heroOverline")}</p>
-                <h1 className="font-display-en text-display text-center">{t("heroTitle")}</h1>
-            </div>
+      <div className="flex max-w-4xl flex-col gap-3">
+        <p className="text-overline uppercase text-primary">{t("overline")}</p>
+        <h1 className={`${locale === "en" ? "font-display-en" : "font-display-ru"} text-display`}>{t("title")}</h1>
+      </div>
 
-            <p className="text-body text-center">{t("heroDescription")}</p>
+      <p className="max-w-2xl text-body-lg text-foreground-secondary">{t("description")}</p>
 
-            <div className="flex flex-col gap-4">
-                <div className="bg-primary text-background px-6 h-13 rounded-lg flex justify-center items-center text-btn">
-                    {t("startProject")}
-                </div>
-                <div className="border border-primary text-primary px-6 h-13 rounded-lg flex justify-center items-center text-btn">
-                    {t("viewServices")}
-                </div>
-            </div>
-        </div>
-    )
+      <div className="flex w-full max-w-sm flex-col gap-4 sm:max-w-none sm:flex-row sm:justify-center">
+        <ButtonLink href={localePath(locale, "/chat/")}>{t("primary")}</ButtonLink>
+        <ButtonLink href={localePath(locale, "/plans/")} variant="secondary">
+          {t("secondary")}
+        </ButtonLink>
+      </div>
+    </section>
+  );
 }

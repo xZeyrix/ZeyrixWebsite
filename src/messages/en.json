@@ -383,52 +383,104 @@
   },
   "menu": {
     "home": "Home",
-    "services": "Services",
-    "cases": "Case Studies",
-    "about": "About",
-    "contact": "Contact",
-    "zeyrixai": "ZeyrixAI",
-    "settings": "Settings",
-    "selectLanguage": "Select Language",
-    "CTA": "Discuss Your Project"
+    "plans": "Plans",
+    "openAgent": "Open ZeyrixAI",
+    "navLabel": "Main navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "footer": {
-    "slogan": "Code. Intelligence. Impact.",
-    "pages": "Pages links",
-    "contacts": "Our contacts",
-    "socialMedia": "Our social media",
+    "slogan": "An AI agent for your databases.",
+    "product": "Product",
+    "plans": "Plans",
+    "agent": "ZeyrixAI",
+    "legal": "Legal",
     "privacyPolicy": "Privacy policy",
     "termsOfUse": "Terms of use",
-    "allRightsReserved": "All rights reserved",
-    "webChat": "Web chat",
-    "telegramChat": "Telegram chat",
-    "callUs": "Call us",
-    "contactByEmail": "Contact by email"
+    "contacts": "Contact",
+    "allRightsReserved": "All rights reserved"
   },
   "home": {
-    "heroOverline": "/ AI-POWERED SOFTWARE DEVELOPMENT",
-    "heroTitle": "ai software, built for real business.",
-    "heroDescription": "We create modern systems powered by artificial intelligence.",
-    "startProject": "Start a Project",
-    "viewServices": "View Services →",
-    "ctaTitle": "Start Building With AI",
-    "ctaDescription": "Explore how our AI tools and solutions can fit into your workflow. Get in touch to discuss integration, use cases, or a custom implementation for your product.",
-    "processOverline": "/ PROCESS",
-    "processTitle": "How It Works",
-    "firstStepTitle": "Consultation",
-    "firstStepText": "We discuss your project and define the best AI setup for your needs.",
-    "secondStepTitle": "Setup",
-    "secondStepText": "After a 50% upfront payment, we start building your AI system.",
-    "thirdStepTitle": "Development & Launch",
-    "thirdStepText": "We configure and deploy your project. You receive updates throughout the process.",
-    "fourthStepTitle": "Delivery & Support",
-    "fourthStepText": "After final payment, your system goes live. We stay available for ongoing support whenever you need it.",
-    "servicesOverline": "/ WHAT WE DO",
-    "servicesTitle": "What You Can Do With Us",
-    "servicesButton": "See All Services →",
-    "worksOverline": "/ OUR WORKS",
-    "worksTitle": "What We’ve Built",
-    "worksButton": "See More Projects →"
+    "metaTitle": "Zeyrix — an AI agent for your databases",
+    "metaDescription": "ZeyrixAI connects to your PostgreSQL or MySQL database, answers questions, changes data and runs routine tasks. Risky actions wait for your approval.",
+    "hero": {
+      "overline": "AI agent for your databases",
+      "title": "Talk to your data",
+      "description": "ZeyrixAI connects to your PostgreSQL or MySQL database, answers questions, changes data and runs routine tasks. Risky actions wait for your approval, and every action is logged.",
+      "primary": "Open ZeyrixAI",
+      "secondary": "See plans"
+    },
+    "features": {
+      "overline": "What it does",
+      "title": "A database assistant you stay in charge of",
+      "items": {
+        "ask": {
+          "title": "Ask in plain language",
+          "text": "Describe what you need: find rows, build a report, fix a value. The agent reads the schema and writes the queries for you."
+        },
+        "control": {
+          "title": "You approve the risky parts",
+          "text": "Updates and deletes stop and wait for your approval. Every action is saved in an audit log, and changes can be undone where the table allows it."
+        },
+        "databases": {
+          "title": "Your database or a managed one",
+          "text": "Connect your own PostgreSQL or MySQL database, or let the agent create a managed PostgreSQL database for you on a paid plan."
+        },
+        "automation": {
+          "title": "Tasks on a schedule, and voice",
+          "text": "Ask the agent to repeat a job on a schedule, or talk to it in a live voice call."
+        }
+      }
+    },
+    "steps": {
+      "overline": "How it works",
+      "title": "From question to result in three steps",
+      "items": {
+        "connect": {
+          "title": "Connect",
+          "text": "Add your database, or start with a managed one on a paid plan."
+        },
+        "ask": {
+          "title": "Ask",
+          "text": "Write or speak your request. The agent explores the schema and prepares the action."
+        },
+        "review": {
+          "title": "Review",
+          "text": "Approve changes, read the result and check the audit log."
+        }
+      }
+    },
+    "privacy": {
+      "overline": "Privacy",
+      "title": "Privacy that follows your plan",
+      "text": "How your requests are handled depends on the plan. The details are in the Privacy Policy.",
+      "points": {
+        "free": {
+          "title": "Free",
+          "text": "Personal data is replaced with labels before a model reads it."
+        },
+        "plus": {
+          "title": "Plus",
+          "text": "You can keep your requests out of model training."
+        },
+        "pro": {
+          "title": "Pro and Max",
+          "text": "Models that learn from requests are never used."
+        }
+      },
+      "link": "Read the Privacy Policy"
+    },
+    "plans": {
+      "overline": "Plans",
+      "title": "Start free, upgrade when you need more",
+      "text": "Every plan comes with credits that renew each period. Compare Free, Plus, Pro and Max.",
+      "button": "Compare plans"
+    },
+    "cta": {
+      "title": "Try ZeyrixAI",
+      "text": "Sign in with Telegram or continue anonymously and ask your first question.",
+      "button": "Open ZeyrixAI"
+    }
   },
   "plans": {
     "metaTitle": "Plans — Zeyrix",

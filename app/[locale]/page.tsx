@@ -1,40 +1,36 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Header } from "@/src/components/header/main";
 import { Footer } from "@/src/components/footer/main";
-import { MainHero } from "@/src/components/home/hero";
-import { MainServices } from "@/src/components/home/services";
-import { HowItWorks } from "@/src/components/home/process";
-import { MainWorks } from "@/src/components/home/works";
-import { MainCTA } from "@/src/components/home/cta";
-import { OpenAgentButton } from "@/src/components/reusable/buttons";
-import { setRequestLocale } from "next-intl/server";
-import LocaleAutoRedirect from "@/src/components/i18n/LocaleAutoRedirect";
-import ProductionHomeRedirect from "@/src/components/i18n/ProductionHomeRedirect";
+import { Hero } from "@/src/components/home/Hero";
+import { Features } from "@/src/components/home/Features";
+import { Steps } from "@/src/components/home/Steps";
+import { PrivacyStrip } from "@/src/components/home/PrivacyStrip";
+import { PlansTeaser } from "@/src/components/home/PlansTeaser";
+import { FinalCta } from "@/src/components/home/FinalCta";
 
-export default async function Home({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "home" });
+
+  return { title: t("metaTitle"), description: t("metaDescription") };
+}
+
+export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  if (process.env.NEXT_PUBLIC_IS_PRODUCTION === "true") {
-    return <ProductionHomeRedirect locale={locale} />;
-  }
-
   return (
     <>
-      <LocaleAutoRedirect />
       <Header />
-
-      <MainHero />
-      <MainServices />
-      <HowItWorks />
-      <MainWorks />
-      <MainCTA />
-
-      <OpenAgentButton />
+      <main>
+        <Hero />
+        <Features />
+        <Steps />
+        <PrivacyStrip />
+        <PlansTeaser />
+        <FinalCta />
+      </main>
       <Footer />
     </>
-  )
+  );
 }
