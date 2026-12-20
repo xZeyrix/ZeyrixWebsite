@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { useLiveCall, type LiveCallEndedInfo } from "@/src/hooks/useLiveCall";
 import WaveformIcon from "@/src/icons/waveform.svg";
@@ -54,8 +54,10 @@ export function LiveCallOverlay({
   onCallEnded,
 }: LiveCallOverlayProps) {
   const t = useTranslations("liveCall");
+  const locale = useLocale();
   const { status, error, turns, muted, setMuted, start, stop } = useLiveCall({
-    chatId,
+    chatId: chatId,
+    locale: locale,
     onEnded: onCallEnded,
   });
   const listRef = useRef<HTMLDivElement>(null);

@@ -31,6 +31,7 @@ type UseLiveCallOptions = {
   /** Required by backend — live is only for existing chats */
   chatId?: string;
   voice?: string;
+  locale?: string;
   /**
    * Fired once per connected call, right after it ends. Not fired when the
    * hook unmounts (e.g. the user left the chat) or if the call never connected.
@@ -309,6 +310,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
       const params = new URLSearchParams();
       params.set("chatId", chatId);
       if (options.voice) params.set("voice", options.voice);
+      if (options.locale) params.set("locale", options.locale);
       const url = `${wsUrl("/ai/zeyrix/live")}?${params.toString()}`;
 
       const ws = new WebSocket(url);
