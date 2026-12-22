@@ -3,11 +3,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/src/lib/formatDate";
 import { localePath } from "@/src/lib/localePath";
 
-// What stopped the request: the credits of the plan are spent, the privacy settings of the plan left no model to
-// answer with, or the service is busy and keeps its capacity for the paid plans.
+// What stopped the request: the credits of the plan are spent, no model could answer (busy, unavailable or not
+// allowed by the settings of the plan), or the service is busy and keeps its capacity for the paid plans.
 export type AccessInfoModalStatus =
     | { code: "CREDITS_EXHAUSTED"; resetsAt: string | null }
-    | { code: "NO_COMPLIANT_MODEL" }
+    | { code: "NO_AVAILABLE_MODEL" }
     | { code: "SERVICE_OVERLOADED" };
 
 type AccessInfoModalProps = {
@@ -22,7 +22,7 @@ export function accessModalFor(code: unknown, detail: unknown): AccessInfoModalS
             const resetsAt = typeof detail === "string" && !Number.isNaN(Date.parse(detail)) ? detail : null;
             return { code, resetsAt };
         }
-        case "NO_COMPLIANT_MODEL":
+        case "NO_AVAILABLE_MODEL":
         case "SERVICE_OVERLOADED":
             return { code };
         default:
@@ -63,7 +63,7 @@ export function AccessInfoModal({ status, onClose }: AccessInfoModalProps) {
                 <p className="text-body text-center text-foreground-secondary">{description}</p>
                 <div className="flex w-full flex-col gap-2">
                     <button 
-                        className="bg-primary text-background text-btn py-3 px-6 rounded-lg hover:bg-primary-hover hover:cursor-pointer w-full"
+                        className="bg-primary text-on-primary text-btn py-3 px-6 rounded-lg hover:bg-primary-hover hover:cursor-pointer w-full"
                         onClick={onClose}
                     >
                         {t("gotIt")}

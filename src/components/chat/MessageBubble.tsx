@@ -103,11 +103,11 @@ function UserMessage({
           </div>
         )}
 
-        <p className="font-sans text-body text-background whitespace-pre-line">
+        <p className="font-sans text-body text-on-primary whitespace-pre-line">
           {text}
         </p>
 
-        <p className="mt-1 text-right font-sans text-caption text-background/70">
+        <p className="mt-1 text-right font-sans text-caption text-on-primary/70">
           {time}
         </p>
       </div>
@@ -223,6 +223,8 @@ function adaptText(text: string, status: string, t: Translate): [string, string 
     const systemMessage = () => {
       if (errorCode === "STOPPED_BY_USER" || errorCode === "CLIENT_DISCONNECTED") {
         return t("stoppedByUser");
+      } else if (errorCode === "NO_AVAILABLE_MODEL") {
+        return t("noAvailableModel");
       } else {
         return t("unknownError", {
           "errorCode": errorCode,
@@ -523,7 +525,7 @@ export function MessageBubble({
                         item === 0 ? "w-[88%]" : item === 1 ? "w-[72%]" : "w-[56%]"
                       }`}
                     >
-                      <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-white/10 to-transparent" />
+                      <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-foreground/10 to-transparent" />
                     </div>
                   ))}
                 </div>

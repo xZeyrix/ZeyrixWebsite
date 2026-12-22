@@ -380,7 +380,8 @@
     "unknownError": "### Request failed\n\nUnfortunately, the request could not be completed due to an unexpected error.\n\n- **Error code:** `{errorCode}`\n- **Status code:** `{statusCode}`\n- **Request ID:** `{requestId}`\n\nPlease [report this issue]({url}) to our support team. The error details will be included automatically.",
     "unknownErrorReportSubject": "Unknown error",
     "unknownErrorReportBody": "Hello,\n\nI encountered an unexpected error.\n\nAdditional information:\n[optional - you can add details here]\n\n--- Automatically generated error details ---\nError code: {errorCode}\nStatus code: {statusCode}\nRequest ID: {requestId}\n--- End of automatically generated error details ---\n\nThank you.",
-    "stoppedByUser": "### Generation stopped\n\nYou stopped the agent before it finished. Some steps may already have completed."
+    "stoppedByUser": "### Generation stopped\n\nYou stopped the agent before it finished. Some steps may already have completed.",
+    "noAvailableModel": "### No suitable model right now\n\nNo AI model can take your request at the moment: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes."
   },
   "menu": {
     "home": "Home",
@@ -979,8 +980,8 @@
     "CREDITS_EXHAUSTED": "Credits used up",
     "CREDITS_EXHAUSTED_DESCRIPTION": "You have used all credits of your plan for this period, so you can’t continue using the agent until they come back.",
     "CREDITS_EXHAUSTED_DESCRIPTION_WITH_DATE": "You have used all credits of your plan for this period. They come back on {date}.",
-    "NO_COMPLIANT_MODEL": "No suitable model right now",
-    "NO_COMPLIANT_MODEL_DESCRIPTION": "No model that meets the privacy settings of your plan is available at the moment. Your data was not sent anywhere. Try again in a few minutes.",
+    "NO_AVAILABLE_MODEL": "No suitable model right now",
+    "NO_AVAILABLE_MODEL_DESCRIPTION": "No AI model can take your request at the moment: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes.",
     "SERVICE_OVERLOADED": "The service is busy",
     "SERVICE_OVERLOADED_DESCRIPTION": "The service keeps its capacity for the paid plans right now. Try again in a minute.",
     "viewPlans": "View plans"
