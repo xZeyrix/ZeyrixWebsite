@@ -405,6 +405,12 @@
     "contacts": "Contact",
     "allRightsReserved": "All rights reserved"
   },
+  "cookieBanner": {
+    "label": "Cookie notice",
+    "text": "We use only essential cookies that keep the site working: signing in, security and interface settings. No advertising or tracking.",
+    "link": "How we use cookies",
+    "accept": "Got it"
+  },
   "home": {
     "metaTitle": "Zeyrix — an AI agent for your databases",
     "metaDescription": "ZeyrixAI connects to your PostgreSQL or MySQL database, answers questions, changes data and runs routine tasks. Risky actions wait for your approval.",

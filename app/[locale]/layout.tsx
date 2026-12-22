@@ -1,5 +1,6 @@
 import AuthGate from "@/src/components/auth/AuthGate";
 import { ConnectionProvider } from "@/src/components/auth/ConnectionContext";
+import { CookieBanner } from "@/src/components/CookieBanner";
 import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -34,6 +35,7 @@ export default async function RootLayout({
       <ConnectionProvider>
         <AuthGate>{children}</AuthGate>
       </ConnectionProvider>
+      <CookieBanner />
     </NextIntlClientProvider>
   );
 }
