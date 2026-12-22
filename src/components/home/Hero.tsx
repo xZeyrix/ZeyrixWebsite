@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { ButtonLink } from "@/src/components/reusable/ButtonLink";
 import { localePath } from "@/src/lib/localePath";
+import { HeroBackground } from "./HeroBackground";
 
 export function Hero() {
   const t = useTranslations("home.hero");
@@ -8,14 +9,7 @@ export function Hero() {
 
   return (
     <section className="relative flex min-h-dvh flex-col items-center justify-center gap-8 px-6 pb-16 pt-24 text-center">
-      <div
-        aria-hidden
-        className="
-          main-hero absolute inset-0 -z-10 bg-size-[auto_100%] bg-center bg-no-repeat opacity-5
-          after:absolute after:inset-0 after:content-[''] after:bg-radial-[circle_at_center]
-          after:from-background after:via-background/50 after:to-transparent after:from-20% after:via-50% after:to-80%
-        "
-      />
+      <HeroBackground />
 
       <div className="flex max-w-4xl flex-col gap-3">
         <p className="text-overline uppercase text-primary">{t("overline")}</p>
