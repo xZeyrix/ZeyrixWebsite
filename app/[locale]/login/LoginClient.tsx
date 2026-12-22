@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import TelegramLoginButton from "@/src/components/auth/TelegramLoginButton";
 import TurnstileWidget from "@/src/components/auth/TurnstileWidget";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
-import ErrorIcon from "@/src/icons/warning.svg";
+import ConnectionErrorScreen from "@/src/components/auth/ConnectionErrorScreen";
+import ConnectionCheckingScreen from "@/src/components/auth/ConnectionCheckingScreen";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import MainLogo from "@/public/icons/logoMain.svg";
@@ -37,7 +38,6 @@ export default function LoginClient() {
   const locale = useLocale();
   const [anonymous, setAnonymous] = useState(false);
   const t = useTranslations("login");
-  const connectionErrorT = useTranslations("connectionError");
 
   useEffect(() => {
     if (auth === "authenticated") {
@@ -57,36 +57,11 @@ export default function LoginClient() {
   if (auth === "authenticated") return null;
 
   if (auth === "error") {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-background px-6">
-        <div className="flex max-w-md flex-col items-center gap-4 text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl border border-error/30 bg-error/10 text-2xl text-error">
-            <ErrorIcon className="size-5" />
-          </div>
-          <h1 className="text-h2 text-foreground">
-            {connectionErrorT("title")}
-          </h1>
-          <p className="text-body-sm text-foreground-muted">
-            {connectionErrorT("text")}
-          </p>
-          <button
-            type="button"
-            onClick={retryAuth}
-            className="rounded-xl bg-primary px-5 py-3 text-btn text-background transition hover:bg-primary-hover cursor-pointer"
-          >
-            {connectionErrorT("button")}
-          </button>
-        </div>
-      </div>
-    );
+    return <ConnectionErrorScreen />;
   }
 
   if (auth === "checking") {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-background">
-        <div className="size-8 animate-spin rounded-full border-2 border-border border-t-primary" />
-      </div>
-    );
+    return <ConnectionCheckingScreen />;
   }
 
   return (

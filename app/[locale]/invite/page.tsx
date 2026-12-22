@@ -5,8 +5,9 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useInvite } from "@/src/hooks/useInvite";
 import { AccessInvite } from "@/src/types/chat";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
+import ConnectionErrorScreen from "@/src/components/auth/ConnectionErrorScreen";
+import ConnectionCheckingScreen from "@/src/components/auth/ConnectionCheckingScreen";
 import { useTranslations, useLocale } from "next-intl";
-import ErrorIcon from "@/src/icons/warning.svg";
 
 // ---------- helpers ----------
 
@@ -43,7 +44,7 @@ function formatCountdown(t: (key: string) => string, iso?: string) {
 function IconEnvelope({ pulsing }: { pulsing?: boolean }) {
   return (
     <div
-      className={`flex h-16 w-16 items-center justify-center rounded-full bg-[#2a2410] ${
+      className={`flex h-16 w-16 items-center justify-center rounded-full bg-primary-surface ${
         pulsing ? "animate-invite-pulse" : ""
       }`}
     >
@@ -67,7 +68,7 @@ function IconEnvelope({ pulsing }: { pulsing?: boolean }) {
 
 function IconCheck() {
   return (
-    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#2a2410]">
+    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-surface">
       <svg
         width="28"
         height="28"
@@ -87,7 +88,7 @@ function IconCheck() {
 
 function IconBlocked() {
   return (
-    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#221c1c]">
+    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-error/10">
       <svg
         width="26"
         height="26"
@@ -134,9 +135,8 @@ export default function InviteActivation() {
   const [error, setError] = useState<string | null>(null);
   const [, forceTick] = useState(0);
 
-  const { state, auth, retryAuth } = useConnection();
+  const { state, auth } = useConnection();
   const t = useTranslations("invite");
-  const connectionErrorT = useTranslations("connectionError");
   const locale = useLocale();
 
   const mounted = useRef(true);
@@ -204,36 +204,11 @@ export default function InviteActivation() {
   }
 
   if (auth === "error") {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-background px-6">
-        <div className="flex max-w-md flex-col items-center gap-4 text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl border border-error/30 bg-error/10 text-2xl text-error">
-            <ErrorIcon className="size-5" />
-          </div>
-          <h1 className="text-h2 text-foreground">
-            {connectionErrorT("title")}
-          </h1>
-          <p className="text-body-sm text-foreground-muted">
-            {connectionErrorT("text")}
-          </p>
-          <button
-            type="button"
-            onClick={retryAuth}
-            className="rounded-xl bg-primary px-5 py-3 text-btn text-background transition hover:bg-primary-hover hover:cursor-pointer"
-          >
-            {connectionErrorT("button")}
-          </button>
-        </div>
-      </div>
-    );
+    return <ConnectionErrorScreen />;
   }
 
   if (auth !== "authenticated") {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-background">
-        <div className="size-8 animate-spin rounded-full border-2 border-border border-t-primary" />
-      </div>
-    );
+    return <ConnectionCheckingScreen />;
   }
 
   return (
@@ -342,20 +317,20 @@ export default function InviteActivation() {
               </p>
             )}
 
-            {error && <p className="text-sm text-[#c97a7a]">{error}</p>}
+            {error && <p className="text-sm text-error">{error}</p>}
 
             {!justActivated ? (
               <button
                 onClick={handleActivate}
                 disabled={activating}
-                className="mt-2 w-full rounded-[10px] bg-primary py-3 text-sm font-semibold text-background transition hover:bg-primary-hover hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-2 w-full rounded-[10px] bg-primary py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover hover:cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {activating ? t("activating") : t("activate")}
               </button>
             ) : (
               <button
                 onClick={goToAgent}
-                className="mt-2 w-full rounded-[10px] bg-primary py-3 text-sm font-semibold text-background transition hover:bg-primary-hover hover:cursor-pointer"
+                className="mt-2 w-full rounded-[10px] bg-primary py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover hover:cursor-pointer"
               >
                 {t("goToAgent")}
               </button>
@@ -388,7 +363,7 @@ export default function InviteActivation() {
             )}
             <button
               onClick={goToAgent}
-              className="mt-2 w-full rounded-[10px] bg-primary py-3 text-sm font-semibold text-background transition hover:bg-primary-hover hover:cursor-pointer"
+              className="mt-2 w-full rounded-[10px] bg-primary py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover hover:cursor-pointer"
             >
               {t("goToAgent")}
             </button>

@@ -1002,7 +1002,8 @@
   "connectionError": {
     "title": "Unable to connect to the server",
     "text": "Check your internet connection and try again.",
-    "button": "Try again"
+    "button": "Try again",
+    "home": "Back to home"
   },
   "taskPanel": {
     "once": "One-time task",
