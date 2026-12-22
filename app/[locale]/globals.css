@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `light:` styles an element only in the light theme (the theme lives in <html data-theme="...">). */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
 @theme {
   /* PrimaryDark */
   --color-primary: #ffd600;
@@ -7,6 +10,8 @@
   --color-primary-active: #ffc400;
   --color-primary-surface: #241e0a;
   --color-primary-outline: #987500;
+  /* Text and icons on top of a primary (or warning) fill: dark in both themes, it is the readable one on gold */
+  --color-on-primary: #121212;
 
   /* Dark */
   --color-background: #121212;
@@ -113,6 +118,48 @@
   --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 }
 
+/* ===========================
+   Themes
+   The default (dark) palette is the @theme block above; the light one only overrides its variables.
+   =========================== */
+
+:root {
+  color-scheme: dark;
+  --scrollbar-thumb: #333333;
+  --scrollbar-thumb-hover: #444444;
+  --glow: 255, 214, 0;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* PrimaryLight */
+  --color-primary: #c48a00;
+  --color-primary-hover: #e6a800;
+  --color-primary-active: #a97700;
+  --color-primary-surface: #fff3cc;
+  --color-primary-outline: #bca977;
+
+  /* Light */
+  --color-background: #ffffff;
+  --color-surface: #f7f7f8;
+  --color-elevated: #eeeef0;
+  --color-border: #dcdde1;
+  --color-foreground-muted: #8e8e93;
+  --color-foreground-secondary: #4b4b52;
+  --color-foreground: #121212;
+
+  /* Semantic: the dark shades are too pale as text on white, so these are one step deeper */
+  --color-error: #dc2626;
+  --color-warning: #d97706;
+  --color-success: #15803d;
+  --color-info: #2563eb;
+
+  --scrollbar-thumb: #c4c5cb;
+  --scrollbar-thumb-hover: #a6a7ae;
+  --glow: 196, 138, 0;
+}
+
 @keyframes shimmer {
   0% {
     transform: translateX(-150%);
@@ -140,22 +187,72 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #333333;
+  background: var(--scrollbar-thumb);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #444444;
+  background: var(--scrollbar-thumb-hover);
 }
 
 .main-hero {
   background-image: url('/icons/logoMain.svg');
 }
 
+/* ===========================
+   Theme switch animation
+   The change runs inside a View Transition (see src/lib/theme.ts): the new page is revealed
+   either as a circle growing from the button ("wave", desktop) or as a short cross-fade ("fade").
+   =========================== */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition="wave"]::view-transition-new(root) {
+  animation: theme-wave 700ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+html[data-theme-transition="fade"]::view-transition-new(root) {
+  animation: theme-fade 320ms ease-out both;
+}
+
+@keyframes theme-wave {
+  from {
+    clip-path: circle(0px at var(--wave-x) var(--wave-y));
+  }
+  to {
+    clip-path: circle(var(--wave-r) at var(--wave-x) var(--wave-y));
+  }
+}
+
+@keyframes theme-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Browsers without View Transitions: a short colour transition on everything instead. */
+html[data-theme-transition="soft"] *,
+html[data-theme-transition="soft"] *::before,
+html[data-theme-transition="soft"] *::after {
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    color 300ms ease,
+    fill 300ms ease,
+    stroke 300ms ease !important;
+}
+
 .legal-page {
   min-height: 100dvh;
   background:
-    radial-gradient(circle at 75% 16%, rgba(255, 214, 0, 0.045), transparent 24rem),
+    radial-gradient(circle at 75% 16%, rgb(var(--glow) / 0.06), transparent 24rem),
     var(--color-background);
 }
 
@@ -180,11 +277,11 @@
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(232, 185, 35, 0.35);
+    box-shadow: 0 0 0 0 rgb(var(--glow) / 0.35);
   }
   50% {
     transform: scale(1.05);
-    box-shadow: 0 0 0 8px rgba(232, 185, 35, 0);
+    box-shadow: 0 0 0 8px rgb(var(--glow) / 0);
   }
 }
 
