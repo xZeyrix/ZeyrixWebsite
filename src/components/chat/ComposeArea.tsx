@@ -15,6 +15,7 @@ import { useConnection } from "../auth/ConnectionContext";
 import { usePathname } from "next/navigation";
 import { useFileUpload } from "@/src/hooks/useFileUpload";
 import { AttachmentCard } from "./Attachment";
+import { ModeSelector } from "./ModeSelector";
 import { mapAttachments, Attachment } from "@/src/types/chat";
 import { useVoiceRecorder } from "@/src/hooks/useVoiceRecorder";
 import { motion, AnimatePresence } from "motion/react";
@@ -308,18 +309,20 @@ export function ComposeArea({
         />
 
         <div className="w-full h-fit flex justify-between gap-5">
-          <button
-            className={`
-              size-8 flex items-center justify-center rounded-lg
-              ${canInteract && access === "granted" && "hover:bg-elevated"}
-              ${isRecording && "hidden"}
-              ${canInteract && !isRecording && access === "granted" && "cursor-pointer"}
-            `}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={!canInteract || sending || isRecording}
-          >
-            <PlusIcon className={`${canInteract ? "text-foreground" : "text-foreground-muted/90"} size-4`} />
-          </button>
+          <div className={`flex items-center gap-1 ${isRecording ? "hidden" : ""}`}>
+            <button
+              className={`
+                size-8 flex items-center justify-center rounded-lg
+                ${canInteract && access === "granted" && "hover:bg-elevated"}
+                ${canInteract && !isRecording && access === "granted" && "cursor-pointer"}
+              `}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!canInteract || sending || isRecording}
+            >
+              <PlusIcon className={`${canInteract ? "text-foreground" : "text-foreground-muted/90"} size-4`} />
+            </button>
+            <ModeSelector placement="top-left" />
+          </div>
 
           <div
             className={`
@@ -365,7 +368,7 @@ export function ComposeArea({
                     if (isRecording) stopRecording(false);
                   }}
                 >
-                  <CheckIcon className="size-3 text-background" />
+                  <CheckIcon className="size-3 text-on-primary" />
                 </button>
               </>
             ) : (
@@ -396,7 +399,7 @@ export function ComposeArea({
                     `}
                     onClick={handleSend}
                   >
-                    <SendIcon className="size-3 text-primary-surface" />
+                    <SendIcon className="size-3 text-on-primary" />
                   </button>
                 ) : !sending && !isToolRequestPending && !creatingChat && !canSend ? (
                   <button
@@ -414,7 +417,7 @@ export function ComposeArea({
                     }}
                     aria-label="Live voice call"
                   >
-                    <WaveformIcon className="size-5 text-primary-surface" />
+                    <WaveformIcon className="size-5 text-on-primary" />
                   </button>
                 ) : creatingChat || stopping ? (
                   <button
@@ -423,7 +426,7 @@ export function ComposeArea({
                     aria-label={stopping ? "Stopping" : "Creating chat"}
                     className="size-8 rounded-lg flex items-center justify-center bg-primary/50"
                   >
-                    <span className="size-4 animate-spin rounded-full border-2 border-primary-surface/40 border-t-primary-surface" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-on-primary/40 border-t-on-primary" />
                   </button>
                 ) : sending || isToolRequestPending ? (
                   <button
@@ -432,7 +435,7 @@ export function ComposeArea({
                     onClick={stopGeneration}
                     aria-label="Stop generation"
                   >
-                    <StopIcon className="size-4 text-primary-surface" />
+                    <StopIcon className="size-4 text-on-primary" />
                   </button>
                 ) : null}
               </>

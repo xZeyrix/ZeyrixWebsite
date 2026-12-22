@@ -1184,5 +1184,17 @@
     "saveAnyway": "Save without testing",
     "saveChanges": "Save changes",
     "saving": "Saving..."
+  },
+  "agentMode": {
+    "title": "Action approval",
+    "lockedInCall": "The mode can't be changed during a call",
+    "manual": {
+      "name": "Manual",
+      "description": "Only you approve every potentially dangerous action."
+    },
+    "auto": {
+      "name": "Auto",
+      "description": "Less critical changes are approved automatically, the most dangerous ones only by you."
+    }
   }
 }
