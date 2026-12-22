@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { wsUrl } from "../lib/api";
+import { getAgentMode } from "../lib/agentMode";
 
 export type LiveCallStatus =
   | "idle"
@@ -9,6 +10,12 @@ export type LiveCallStatus =
   | "live"
   | "error"
   | "ended";
+
+/** What is happening on a connected call right now. */
+export type LiveCallActivity = "listening" | "thinking" | "speaking";
+
+/** Why the reply may be late because of the user's own connection. */
+export type LiveCallNetworkIssue = "slow" | "offline";
 
 export type TranscriptRole = "user" | "agent";
 
@@ -30,7 +37,6 @@ export type LiveCallEndedInfo = {
 type UseLiveCallOptions = {
   /** Required by backend — live is only for existing chats */
   chatId?: string;
-  voice?: string;
   locale?: string;
   /**
    * Fired once per connected call, right after it ends. Not fired when the
@@ -101,6 +107,69 @@ function floatTo16BitPCM(float32: Float32Array): ArrayBuffer {
   return buffer;
 }
 
+const MONITOR_INTERVAL_MS = 100;
+/** Quieter than this is never speech, however silent the room is. */
+const MIN_SPEECH_RMS = 0.015;
+/** Shorter sounds (clicks, coughs) do not count as a phrase. */
+const MIN_SPEECH_MS = 300;
+/** A pause this long means the phrase is over and the agent has it. */
+const END_OF_SPEECH_MS = 900;
+/** Gaps between audio chunks shorter than this are still the same reply. */
+const AGENT_HOLD_MS = 400;
+/** A transcript this soon after the reply belongs to the phrase already answered. */
+const LATE_TRANSCRIPT_MS = 2000;
+/** Nothing was transcribed: it was most likely noise, stop waiting. */
+const UNHEARD_THINKING_MS = 10_000;
+const MAX_THINKING_MS = 60_000;
+/** About 1.5 s of microphone audio (16 kHz PCM16) stuck in the socket. */
+const UPLOAD_BACKLOG_BYTES = 48_000;
+const BACKLOG_HOLD_MS = 1000;
+/** Thinking longer than this on a weak connection shows the warning. */
+const SLOW_REPLY_MS = 4000;
+
+function readRms(analyser: AnalyserNode | null): number {
+  if (!analyser) return 0;
+  const samples = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(samples);
+  let sum = 0;
+  for (const s of samples) sum += s * s;
+  return Math.sqrt(sum / samples.length);
+}
+
+/** Loudness for the visuals, 0..1. The square root makes quiet speech visible. */
+function toLevel(rms: number): number {
+  return Math.min(1, Math.sqrt(Math.max(0, rms - 0.008)) * 2.5);
+}
+
+/** Network Information API: not in every browser, so only a hint. */
+function isConnectionWeak(): boolean {
+  const connection = (
+    navigator as Navigator & {
+      connection?: { effectiveType?: string; rtt?: number; downlink?: number };
+    }
+  ).connection;
+  if (!connection) return false;
+  const { effectiveType, rtt, downlink } = connection;
+  return (
+    (effectiveType !== undefined && effectiveType !== "4g") ||
+    (rtt !== undefined && rtt >= 600) ||
+    (downlink !== undefined && downlink > 0 && downlink < 0.5)
+  );
+}
+
+/** The user's current phrase, as far as the client can tell. */
+function emptyPhrase() {
+  return {
+    voicedMs: 0,
+    lastVoiceAt: 0,
+    /** Said something, the pause after it has not passed yet */
+    pending: false,
+    /** The server transcribed it */
+    heard: false,
+    thinkingSince: null as number | null,
+  };
+}
+
 function parsePcmRate(mimeType: string | null): number {
   if (!mimeType) return 24000;
   const match = /rate=(\d+)/i.exec(mimeType);
@@ -120,6 +189,15 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
   const [turns, setTurns] = useState<TranscriptTurn[]>([]);
   const [muted, setMutedState] = useState(false);
   const mutedRef = useRef(false);
+  const [activity, setActivity] = useState<LiveCallActivity>("listening");
+  const [networkIssue, setNetworkIssue] = useState<LiveCallNetworkIssue | null>(
+    null,
+  );
+  const micAnalyserRef = useRef<AnalyserNode | null>(null);
+  const playbackAnalyserRef = useRef<AnalyserNode | null>(null);
+  const playbackSourcesRef = useRef(new Set<AudioBufferSourceNode>());
+  const phraseRef = useRef(emptyPhrase());
+  const agentAudioAtRef = useRef(0);
 
   const wsRef = useRef<WebSocket | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -164,7 +242,23 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     });
   }, []);
 
+  /** Drops the reply audio that is queued but not played yet. */
+  const stopPlayback = useCallback(() => {
+    playbackSourcesRef.current.forEach((source) => {
+      try {
+        source.stop();
+      } catch {
+        /* already stopped */
+      }
+    });
+    playbackSourcesRef.current.clear();
+    nextPlayTimeRef.current = 0;
+  }, []);
+
   const tearDownMedia = useCallback(() => {
+    stopPlayback();
+    micAnalyserRef.current = null;
+    playbackAnalyserRef.current = null;
     try {
       processorRef.current?.disconnect();
     } catch {
@@ -186,8 +280,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
 
     void playbackCtxRef.current?.close().catch(() => {});
     playbackCtxRef.current = null;
-    nextPlayTimeRef.current = 0;
-  }, []);
+  }, [stopPlayback]);
 
   const closeSocket = useCallback((sendClose: boolean) => {
     const ws = wsRef.current;
@@ -226,6 +319,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     if (!ctx || ctx.state === "closed") {
       ctx = new AudioContext();
       playbackCtxRef.current = ctx;
+      playbackAnalyserRef.current = null;
       nextPlayTimeRef.current = 0;
     }
     if (ctx.state === "suspended") {
@@ -250,7 +344,16 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(ctx.destination);
+    let analyser = playbackAnalyserRef.current;
+    if (!analyser) {
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.connect(ctx.destination);
+      playbackAnalyserRef.current = analyser;
+    }
+    source.connect(analyser);
+    playbackSourcesRef.current.add(source);
+    source.onended = () => playbackSourcesRef.current.delete(source);
 
     const now = ctx.currentTime;
     const startAt = Math.max(now + 0.05, nextPlayTimeRef.current);
@@ -284,6 +387,10 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
 
     setError(null);
     setTurns([]);
+    setActivity("listening");
+    setNetworkIssue(null);
+    phraseRef.current = emptyPhrase();
+    agentAudioAtRef.current = 0;
     mutedRef.current = false;
     setMutedState(false);
     setStatus("connecting");
@@ -309,7 +416,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
 
       const params = new URLSearchParams();
       params.set("chatId", chatId);
-      if (options.voice) params.set("voice", options.voice);
+      params.set("mode", getAgentMode());
       if (options.locale) params.set("locale", options.locale);
       const url = `${wsUrl("/ai/zeyrix/live")}?${params.toString()}`;
 
@@ -391,6 +498,11 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
         }
       };
 
+      const micAnalyser = captureCtx.createAnalyser();
+      micAnalyser.fftSize = 1024;
+      micAnalyserRef.current = micAnalyser;
+      source.connect(micAnalyser);
+
       source.connect(processor);
       processor.connect(silentGain);
       silentGain.connect(captureCtx.destination);
@@ -405,6 +517,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
               text?: string;
               mime_type?: string;
               message?: string;
+              error_code?: string;
             };
             switch (msg.type) {
               case "audio_format":
@@ -412,19 +525,35 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
                 break;
               case "input_transcription":
                 if (msg.text) {
+                  // A transcript that trails the reply must not start a new wait
+                  if (Date.now() - agentAudioAtRef.current > LATE_TRANSCRIPT_MS) {
+                    const phrase = phraseRef.current;
+                    phrase.heard = true;
+                    if (!phrase.pending && phrase.thinkingSince === null) {
+                      phrase.pending = true;
+                      phrase.lastVoiceAt = Date.now();
+                    }
+                  }
                   setTurns((prev) => appendOrUpdateTurn(prev, "user", msg.text!));
                 }
                 break;
               case "output_transcription":
                 if (msg.text) {
+                  phraseRef.current = emptyPhrase();
                   setTurns((prev) => appendOrUpdateTurn(prev, "agent", msg.text!));
                 }
                 break;
               case "interrupted":
-                nextPlayTimeRef.current = 0;
+                stopPlayback();
+                agentAudioAtRef.current = 0;
                 break;
               case "error":
-                setError(msg.message || "Live session error");
+                // A code the overlay translates; any other error comes with its own text.
+                setError(
+                  msg.error_code === "NO_AVAILABLE_MODEL"
+                    ? msg.error_code
+                    : msg.message || "Live session error",
+                );
                 setStatus("error");
                 finishSession("error");
                 cleanup({ generation });
@@ -479,8 +608,9 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     cleanup,
     closeSocket,
     finishSession,
-    options.voice,
+    options.locale,
     playPcmChunk,
+    stopPlayback,
     tearDownMedia,
   ]);
 
@@ -488,6 +618,8 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     const wasMuted = mutedRef.current;
     mutedRef.current = value;
     setMutedState(value);
+    // Muting ends the phrase right away
+    if (value) phraseRef.current.lastVoiceAt = 0;
     // Gate the track so the OS/browser mic indicator matches UX.
     // Capture graph keeps running; onaudioprocess sends silence while muted.
     mediaStreamRef.current?.getAudioTracks().forEach((track) => {
@@ -519,6 +651,94 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     finishSession("ended");
   }, [closeSocket, finishSession, tearDownMedia]);
 
+  // Follows the call: who is talking, whether a reply is awaited, and whether
+  // the user's connection is what holds it up.
+  useEffect(() => {
+    if (status !== "live") return;
+    let noiseFloor = 0;
+    let previousTick = Date.now();
+    let backlogSince: number | null = null;
+
+    const tick = () => {
+      const now = Date.now();
+      const elapsed = now - previousTick;
+      previousTick = now;
+
+      const ctx = playbackCtxRef.current;
+      if (ctx && nextPlayTimeRef.current > ctx.currentTime) {
+        agentAudioAtRef.current = now;
+      }
+      const speaking = now - agentAudioAtRef.current < AGENT_HOLD_MS;
+
+      if (speaking) {
+        phraseRef.current = emptyPhrase();
+      } else {
+        const phrase = phraseRef.current;
+        const rms = mutedRef.current ? 0 : readRms(micAnalyserRef.current);
+        const voiced = rms > Math.max(MIN_SPEECH_RMS, noiseFloor * 3);
+        // Adapts slowly to loud sounds, so a steady noise stops counting
+        noiseFloor += (rms - noiseFloor) * (voiced ? 0.005 : 0.1);
+
+        if (voiced) {
+          phrase.voicedMs += elapsed;
+          phrase.lastVoiceAt = now;
+          if (phrase.voicedMs >= MIN_SPEECH_MS) {
+            phrase.pending = true;
+            phrase.thinkingSince = null;
+          }
+        } else if (now - phrase.lastVoiceAt >= END_OF_SPEECH_MS) {
+          phrase.voicedMs = 0;
+          if (phrase.pending) {
+            phrase.pending = false;
+            phrase.thinkingSince = now;
+          }
+        }
+      }
+
+      const socket = wsRef.current;
+      if (socket && socket.bufferedAmount > UPLOAD_BACKLOG_BYTES) {
+        backlogSince ??= now;
+      } else {
+        backlogSince = null;
+      }
+      const backlogged =
+        backlogSince !== null && now - backlogSince >= BACKLOG_HOLD_MS;
+      const weak = backlogged || isConnectionWeak();
+
+      const { thinkingSince, heard } = phraseRef.current;
+      const limit = heard || weak ? MAX_THINKING_MS : UNHEARD_THINKING_MS;
+      const waitedMs = thinkingSince === null ? 0 : now - thinkingSince;
+      if (waitedMs > limit) phraseRef.current = emptyPhrase();
+
+      setActivity(
+        speaking
+          ? "speaking"
+          : phraseRef.current.thinkingSince !== null
+            ? "thinking"
+            : "listening",
+      );
+      setNetworkIssue(
+        !navigator.onLine
+          ? "offline"
+          : backlogged || (weak && waitedMs > SLOW_REPLY_MS)
+            ? "slow"
+            : null,
+      );
+    };
+
+    const interval = setInterval(tick, MONITOR_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [status]);
+
+  const getUserLevel = useCallback(
+    () => (mutedRef.current ? 0 : toLevel(readRms(micAnalyserRef.current))),
+    [],
+  );
+  const getAgentLevel = useCallback(
+    () => toLevel(readRms(playbackAnalyserRef.current)),
+    [],
+  );
+
   useEffect(() => {
     return () => {
       // Unmount (e.g. the user left the chat): the call is cut, but nobody is
@@ -535,6 +755,10 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     status,
     error,
     turns,
+    activity,
+    networkIssue,
+    getUserLevel,
+    getAgentLevel,
     muted,
     setMuted,
     start,

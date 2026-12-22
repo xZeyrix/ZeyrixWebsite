@@ -1033,6 +1033,7 @@
     "emptyInactiveText": "It was deactivated before its first run and won't run."
   },
   "liveCall": {
+    "noAvailableModel": "No AI model can take the call right now: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes.",
     "title": "Voice call",
     "connecting": "Connecting…",
     "live": "Connected",
@@ -1052,7 +1053,11 @@
     "tapToCall": "Tap the green button to start the call",
     "endedHint": "Call ended — tap the yellow button to call again",
     "newChatTitle": "Call with the agent",
-    "createFailed": "Couldn't start the call — try again"
+    "createFailed": "Couldn't start the call — try again",
+    "thinking": "Chloe is thinking…",
+    "speaking": "Chloe is speaking",
+    "slowNetwork": "Your internet connection is slow, so Chloe may take longer than usual to reply",
+    "offline": "You're offline — Chloe can't hear you"
   },
   "liveSession": {
     "title": "Voice call",

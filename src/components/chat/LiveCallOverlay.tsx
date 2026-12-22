@@ -8,6 +8,8 @@ import WaveformIcon from "@/src/icons/waveform.svg";
 import MicroIcon from "@/src/icons/microphone.svg";
 import CloseIcon from "@/src/icons/close.svg";
 import PhoneIcon from "@/src/icons/phone.svg";
+import { ModeSelector } from "./ModeSelector";
+import { VoiceWaves } from "./VoiceWaves";
 
 const MOBILE_QUERY = "(max-width: 639px)";
 
@@ -55,7 +57,19 @@ export function LiveCallOverlay({
 }: LiveCallOverlayProps) {
   const t = useTranslations("liveCall");
   const locale = useLocale();
-  const { status, error, turns, muted, setMuted, start, stop } = useLiveCall({
+  const {
+    status,
+    error,
+    turns,
+    activity,
+    networkIssue,
+    getUserLevel,
+    getAgentLevel,
+    muted,
+    setMuted,
+    start,
+    stop,
+  } = useLiveCall({
     chatId: chatId,
     locale: locale,
     onEnded: onCallEnded,
@@ -65,6 +79,9 @@ export function LiveCallOverlay({
   /** The chat for a new-chat call is being created; the call has not started yet. */
   const [preparing, setPreparing] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  const thinking = status === "live" && activity === "thinking";
+  const speaking = status === "live" && activity === "speaking";
 
   // Stop only when overlay fully closes — never auto-start
   useEffect(() => {
@@ -76,7 +93,7 @@ export function LiveCallOverlay({
     const el = listRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-  }, [turns]);
+  }, [turns, thinking]);
 
   const inCall = status === "connecting" || status === "live";
   // Once a call has started (or its chat is being created) only the hang-up
@@ -161,7 +178,7 @@ export function LiveCallOverlay({
             className="
               relative w-full sm:max-w-md
               rounded-t-3xl sm:rounded-3xl
-              border border-border bg-surface/95 shadow-2xl shadow-black/40
+              border border-border bg-surface/95 shadow-2xl shadow-black/40 light:shadow-black/15
               overflow-hidden flex flex-col
               max-h-[min(92dvh,680px)]
               backdrop-blur-xl
@@ -221,45 +238,53 @@ export function LiveCallOverlay({
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleClose}
-                disabled={locked}
-                className="p-2 rounded-xl hover:bg-elevated hover:cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-                aria-label={t("close")}
-              >
-                <CloseIcon className="size-4 text-foreground-muted" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <ModeSelector placement="bottom-right" locked={locked} />
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  disabled={locked}
+                  className="p-2 rounded-xl hover:bg-elevated hover:cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                  aria-label={t("close")}
+                >
+                  <CloseIcon className="size-4 text-foreground-muted" />
+                </button>
+              </div>
             </div>
 
             {/* Body */}
             <div className="px-5 pt-6 pb-4 flex flex-col items-center gap-5 min-h-0 flex-1">
-              {/* Avatar / pulse ring */}
+              {/* Orb: glows while the call is on, sends waves while Chloe talks */}
               <div className="relative size-28 shrink-0 flex items-center justify-center">
-                {status === "live" && (
-                  <>
-                    <span className="absolute inset-0 rounded-full bg-primary/10 animate-ping" />
-                    <span className="absolute inset-2 rounded-full border border-primary/25" />
-                  </>
-                )}
-                <div
-                  className={`
-                    relative size-24 rounded-full flex items-center justify-center
-                    border transition-colors duration-300
-                    ${status === "live" ? "bg-primary/15 border-primary/30" : "bg-elevated border-border"}
-                  `}
-                >
-                  <WaveformIcon
-                    className={`size-10 transition-colors ${
-                      status === "live"
-                        ? "text-primary"
-                        : "text-foreground-muted"
-                    }`}
+                <VoiceWaves getLevel={getAgentLevel} spread={0.7} pulse={0.14}>
+                  <div
+                    className={`
+                      relative size-24 rounded-full flex items-center justify-center
+                      border transition-[background-color,border-color,box-shadow] duration-300
+                      ${status === "live" ? "bg-primary/15 border-primary/40 shadow-[0_0_36px_-6px] shadow-primary/45" : "bg-elevated border-border"}
+                    `}
+                  >
+                    <WaveformIcon
+                      className={`size-10 transition-colors ${
+                        status === "live"
+                          ? "text-primary"
+                          : "text-foreground-muted"
+                      }`}
+                    />
+                  </div>
+                </VoiceWaves>
+                {thinking && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-1 rounded-full border-2 border-transparent border-t-primary border-r-primary/40 animate-spin motion-reduce:animate-none"
                   />
-                </div>
+                )}
               </div>
 
-              <p className="text-body-sm text-foreground-muted text-center max-w-[16rem]">
+              <p
+                aria-live="polite"
+                className="text-body-sm text-foreground-muted text-center max-w-[16rem]"
+              >
                 {createError
                   ? createError
                   : status === "idle"
@@ -267,9 +292,13 @@ export function LiveCallOverlay({
                       ? t("connecting")
                       : t("tapToCall")
                     : status === "live"
-                      ? muted
-                        ? t("mutedHint")
-                        : t("listening")
+                      ? thinking
+                        ? t("thinking")
+                        : speaking
+                          ? t("speaking")
+                          : muted
+                            ? t("mutedHint")
+                            : t("listening")
                       : status === "connecting"
                         ? t("connecting")
                         : status === "ended"
@@ -278,6 +307,15 @@ export function LiveCallOverlay({
                             ? error
                             : t("error")}
               </p>
+
+              {status === "live" && networkIssue && (
+                <p
+                  role="status"
+                  className="w-full rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-caption text-center text-warning"
+                >
+                  {networkIssue === "offline" ? t("offline") : t("slowNetwork")}
+                </p>
+              )}
 
               {/* Transcript history */}
               <div
@@ -322,42 +360,59 @@ export function LiveCallOverlay({
                   ))}
                 </AnimatePresence>
 
+                {thinking && (
+                  <div
+                    aria-hidden
+                    className="w-fit flex gap-1 rounded-2xl px-3.5 py-3 bg-primary/10 border border-primary/15"
+                  >
+                    {[0, 150, 300].map((delay) => (
+                      <span
+                        key={delay}
+                        style={{ animationDelay: `${delay}ms` }}
+                        className="size-1.5 rounded-full bg-primary animate-bounce motion-reduce:animate-none"
+                      />
+                    ))}
+                  </div>
+                )}
+
                 {error && status === "error" && (
                   <p className="text-center text-body-sm text-error px-2">
-                    {error}
+                    {error === "NO_AVAILABLE_MODEL" ? t("noAvailableModel") : error}
                   </p>
                 )}
               </div>
             </div>
 
             {/* Controls */}
-            <div className="px-5 pb-6 pt-2 flex items-center justify-center gap-5 shrink-0 border-t border-border/60 bg-background/40">
-              {/* Mute — only meaningful while in call */}
-              <button
-                type="button"
-                disabled={!inCall || status === "connecting"}
-                onClick={() => setMuted(!muted)}
-                aria-pressed={muted}
-                aria-label={muted ? t("unmute") : t("mute")}
-                className={`
-                  size-12 rounded-full flex items-center justify-center
-                  border transition-all duration-200
-                  disabled:opacity-40 disabled:cursor-not-allowed
-                  ${
-                    muted
-                      ? "bg-error/15 border-error/40 text-error"
-                      : "bg-elevated border-border text-foreground-secondary hover:bg-border/80"
-                  }
-                  ${inCall && status === "live" ? "hover:cursor-pointer" : ""}
-                `}
-              >
-                <span className="relative">
-                  <MicroIcon className="size-5" />
-                  {muted && (
-                    <span className="absolute left-1/2 top-1/2 h-0.5 w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-error" />
-                  )}
-                </span>
-              </button>
+            <div className="px-5 pb-6 pt-4 flex items-center justify-center gap-5 shrink-0 overflow-hidden border-t border-border/60 bg-background/40">
+              {/* Mute — only meaningful while in call; waves follow the user's voice */}
+              <VoiceWaves getLevel={getUserLevel} spread={0.9}>
+                <button
+                  type="button"
+                  disabled={!inCall || status === "connecting"}
+                  onClick={() => setMuted(!muted)}
+                  aria-pressed={muted}
+                  aria-label={muted ? t("unmute") : t("mute")}
+                  className={`
+                    size-12 rounded-full flex items-center justify-center
+                    border transition-all duration-200
+                    disabled:opacity-40 disabled:cursor-not-allowed
+                    ${
+                      muted
+                        ? "bg-error/15 border-error/40 text-error"
+                        : "bg-elevated border-border text-foreground-secondary hover:bg-border/80"
+                    }
+                    ${inCall && status === "live" ? "hover:cursor-pointer" : ""}
+                  `}
+                >
+                  <span className="relative">
+                    <MicroIcon className="size-5" />
+                    {muted && (
+                      <span className="absolute left-1/2 top-1/2 h-0.5 w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-error" />
+                    )}
+                  </span>
+                </button>
+              </VoiceWaves>
 
               {/* Main call / hang up */}
               <button
@@ -372,8 +427,8 @@ export function LiveCallOverlay({
                   hover:cursor-pointer
                   ${
                     inCall
-                      ? "bg-error hover:bg-error/90 text-foreground shadow-error/30"
-                      : "bg-primary hover:bg-primary-hover text-primary-surface shadow-primary/25"
+                      ? "bg-error hover:bg-error/90 text-white shadow-error/30"
+                      : "bg-primary hover:bg-primary-hover text-on-primary shadow-primary/25"
                   }
                 `}
               >
