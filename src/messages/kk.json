@@ -388,7 +388,11 @@
     "openAgent": "ZeyrixAI ашу",
     "navLabel": "Негізгі навигация",
     "openMenu": "Мәзірді ашу",
-    "closeMenu": "Мәзірді жабу"
+    "closeMenu": "Мәзірді жабу",
+    "selectLanguage": "Тілді таңдаңыз",
+    "switchToLight": "Жарық тақырыпты қосу",
+    "switchToDark": "Қараңғы тақырыпты қосу",
+    "lightTheme": "Жарық тақырып"
   },
   "footer": {
     "slogan": "Дерекқорларыңызға арналған ЖИ-агент.",

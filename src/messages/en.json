@@ -388,7 +388,11 @@
     "openAgent": "Open ZeyrixAI",
     "navLabel": "Main navigation",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "selectLanguage": "Select language",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme",
+    "lightTheme": "Light theme"
   },
   "footer": {
     "slogan": "An AI agent for your databases.",

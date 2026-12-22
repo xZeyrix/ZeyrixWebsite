@@ -388,7 +388,11 @@
     "openAgent": "Открыть ZeyrixAI",
     "navLabel": "Основная навигация",
     "openMenu": "Открыть меню",
-    "closeMenu": "Закрыть меню"
+    "closeMenu": "Закрыть меню",
+    "selectLanguage": "Выберите язык",
+    "switchToLight": "Включить светлую тему",
+    "switchToDark": "Включить тёмную тему",
+    "lightTheme": "Светлая тема"
   },
   "footer": {
     "slogan": "ИИ-агент для ваших баз данных.",
