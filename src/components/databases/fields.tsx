@@ -143,7 +143,7 @@ export function SelectField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
-          className={`${inputClass(Boolean(error))} [color-scheme:dark] hover:cursor-pointer`}
+          className={`${inputClass(Boolean(error))} hover:cursor-pointer`}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -169,10 +169,10 @@ type ButtonProps = {
 
 const buttonVariants = {
   primary:
-    "bg-primary text-background hover:bg-primary-hover",
+    "bg-primary text-on-primary hover:bg-primary-hover",
   secondary:
     "border border-border text-foreground-secondary hover:bg-elevated",
-  danger: "bg-error text-foreground hover:bg-error/80",
+  danger: "bg-error text-white hover:bg-error/80",
   ghost: "text-foreground-muted hover:bg-elevated hover:text-foreground",
 } as const;
 

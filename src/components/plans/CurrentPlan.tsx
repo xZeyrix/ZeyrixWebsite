@@ -48,7 +48,7 @@ export function CurrentPlan({ subscription, failed, onRetry }: CurrentPlanProps)
         <p className="text-body text-foreground-muted">{t("signInText")}</p>
         <Link
           href={`${localePath(locale, "/login/")}?next=${next}`}
-          className="w-fit rounded-lg bg-primary px-6 py-3 text-btn text-background transition hover:bg-primary-hover"
+          className="w-fit rounded-lg bg-primary px-6 py-3 text-btn text-on-primary transition hover:bg-primary-hover"
         >
           {t("signIn")}
         </Link>

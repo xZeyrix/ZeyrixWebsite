@@ -458,7 +458,7 @@ function GeneratedIdlePlaceholder({
           <p className="text-[10px] text-foreground-muted">{sizeLabel}</p>
         </>
       )}
-      <span className="absolute right-1.5 top-1.5 rounded-full border border-border bg-background/90 p-1 text-primary shadow-sm group-hover:bg-primary group-hover:text-background transition-colors">
+      <span className="absolute right-1.5 top-1.5 rounded-full border border-border bg-background/90 p-1 text-primary shadow-sm group-hover:bg-primary group-hover:text-on-primary transition-colors">
         <DownloadIcon className="size-3" />
       </span>
     </button>

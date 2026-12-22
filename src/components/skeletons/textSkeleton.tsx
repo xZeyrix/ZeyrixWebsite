@@ -10,7 +10,7 @@ export function TextSkeleton({ lines = 3 }: TextSkeletonProps) {
           key={i}
           className={`
             relative h-4 overflow-hidden rounded
-            bg-gray-200 dark:bg-gray-800
+            bg-elevated
             ${i === lines - 1 ? "w-2/3" : "w-full"}
           `}
         >
@@ -21,7 +21,7 @@ export function TextSkeleton({ lines = 3 }: TextSkeletonProps) {
               animate-[shimmer_1.6s_infinite]
               bg-linear-to-r
               from-transparent
-              via-white/40
+              via-foreground/10
               to-transparent
             "
           />

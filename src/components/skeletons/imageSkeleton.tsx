@@ -7,7 +7,7 @@ export function ImageSkeleton({ className = "" }: ImageSkeletonProps) {
     <div
       className={`
         relative overflow-hidden rounded-xl
-        bg-gray-200 dark:bg-zinc-900
+        bg-elevated
         ${className}
       `}
     >
@@ -17,9 +17,8 @@ export function ImageSkeleton({ className = "" }: ImageSkeletonProps) {
           animate-shimmer
           bg-linear-to-r
           from-transparent
-          via-white/40
+          via-foreground/10
           to-transparent
-          dark:via-white/20
         "
       />
     </div>

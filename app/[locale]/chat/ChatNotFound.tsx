@@ -34,7 +34,7 @@ export default function ChatNotFound() {
             rounded-lg
             px-5 py-3
             bg-primary
-            text-background
+            text-on-primary
             hover:cursor-pointer
           "
           onClick={() => router.push("/chat")}

@@ -236,7 +236,7 @@ export function Step({
       ? "text-foreground-secondary"
       : status === "done"
         ? "text-foreground-muted"
-        : "text-[#ff8686]";
+        : "text-error";
 
   const localizedLabel = () => {
     const personalizedKey = `${toolName}_${status}`;

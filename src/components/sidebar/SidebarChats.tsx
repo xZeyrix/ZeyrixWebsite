@@ -245,7 +245,7 @@ function AIChat({
             <span
               className="
                             flex items-center px-3 py-2 gap-3 rounded-lg text-error
-                            hover:bg-error/80 hover:text-foreground hover:cursor-pointer
+                            hover:bg-error/80 hover:text-white hover:cursor-pointer
                         "
               onClick={(e) => {
                 e.stopPropagation();
@@ -284,7 +284,7 @@ function AIChat({
                 </button>
                 <button
                   className="
-                  bg-error/80 text-foreground rounded-lg px-5 py-3
+                  bg-error/80 text-white rounded-lg px-5 py-3
                   hover:bg-error hover:cursor-pointer
                 "
                   onClick={() => {
@@ -377,7 +377,7 @@ export function SidebarChats({
             key={item}
             className="relative h-8 overflow-hidden rounded-md bg-surface"
           >
-            <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-white/10 to-transparent" />
+            <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-foreground/10 to-transparent" />
           </div>
         ))}
       </div>

@@ -39,7 +39,7 @@ export function PlanCard({ plan, current }: { plan: PlanInfo; current: boolean }
       }`}
     >
       {current && (
-        <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-overline uppercase text-background">
+        <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-overline uppercase text-on-primary">
           {t("currentBadge")}
         </span>
       )}

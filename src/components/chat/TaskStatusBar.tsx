@@ -114,9 +114,9 @@ export function TaskStatusBar({
             className="size-8 shrink-0 rounded-lg flex items-center justify-center bg-primary cursor-pointer hover:bg-primary-hover transition-colors disabled:cursor-not-allowed disabled:bg-primary/50"
           >
             {cancelling ? (
-              <span className="size-4 animate-spin rounded-full border-2 border-primary-surface/40 border-t-primary-surface" />
+              <span className="size-4 animate-spin rounded-full border-2 border-on-primary/40 border-t-on-primary" />
             ) : (
-              <StopIcon className="size-4 text-primary-surface" />
+              <StopIcon className="size-4 text-on-primary" />
             )}
           </button>
         )}

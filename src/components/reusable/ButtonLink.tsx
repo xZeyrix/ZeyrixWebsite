@@ -9,7 +9,7 @@ type ButtonLinkProps = {
 };
 
 const variants = {
-  primary: "bg-primary text-background hover:bg-primary-hover",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "border border-primary text-primary hover:bg-primary-surface",
   dark: "bg-background text-foreground hover:bg-surface",
 } as const;

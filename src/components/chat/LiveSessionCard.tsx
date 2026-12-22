@@ -143,7 +143,7 @@ export function LiveSessionCard({
                         <div
                           className={`max-w-[90%] rounded-2xl px-3 py-2 text-body ${
                             isUser
-                              ? "bg-primary text-background rounded-tr-sm"
+                              ? "bg-primary text-on-primary rounded-tr-sm"
                               : "bg-elevated text-foreground rounded-tl-sm"
                           }`}
                         >

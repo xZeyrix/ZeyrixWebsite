@@ -159,7 +159,7 @@ export function ApprovalCard({
                   type="button"
                   disabled={submitting}
                   className="
-                                    bg-primary text-background rounded-lg px-3 py-2
+                                    bg-primary text-on-primary rounded-lg px-3 py-2
                                     hover:cursor-pointer hover:bg-primary-hover
                                     disabled:opacity-50 disabled:cursor-not-allowed
                                 "
@@ -235,7 +235,7 @@ export function ApprovalCard({
                           <button
                             type="button"
                             disabled={submitting || !feedback.trim()}
-                            className="rounded-lg bg-primary px-3 py-1.5 text-body-sm text-background hover:bg-primary-hover hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="rounded-lg bg-primary px-3 py-1.5 text-body-sm text-on-primary hover:bg-primary-hover hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             onClick={() =>
                               void runAction("reject", feedback.trim())
                             }

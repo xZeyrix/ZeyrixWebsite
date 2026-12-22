@@ -393,7 +393,7 @@ export function ChatArea({
                   item % 2 === 0 ? "rounded-tl-sm" : "rounded-tr-sm"
                 }`}
               >
-                <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-white/10 to-transparent" />
+                <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-foreground/10 to-transparent" />
               </div>
             </div>
           ))}
@@ -477,7 +477,7 @@ export function ChatArea({
           </div>
 
           <button 
-            className="bg-primary rounded-lg px-5 py-3 text-background hover:cursor-pointer hover:bg-primary-hover"
+            className="bg-primary rounded-lg px-5 py-3 text-on-primary hover:cursor-pointer hover:bg-primary-hover"
             onClick={handleTryAgain}
           >
             {t("tryAgainButton")}

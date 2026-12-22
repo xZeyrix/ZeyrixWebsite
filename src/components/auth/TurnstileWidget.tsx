@@ -102,7 +102,7 @@ export default function TurnstileWidget({ onSuccess }: TurnstileWidgetProps) {
         onLoad={() => setScriptLoaded(true)}
       />
       {!blocked && <div ref={containerRef} />}
-      {errorMsg && <p className="text-caption text-red-400 mt-2">{errorMsg}</p>}
+      {errorMsg && <p className="text-caption text-error mt-2">{errorMsg}</p>}
     </>
   );
 }

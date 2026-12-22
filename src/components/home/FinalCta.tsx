@@ -8,8 +8,8 @@ export function FinalCta() {
 
   return (
     <section className="flex flex-col items-center gap-6 bg-primary px-6 py-16 text-center">
-      <h2 className="text-h1 text-background">{t("title")}</h2>
-      <p className="max-w-xl text-body text-background">{t("text")}</p>
+      <h2 className="text-h1 text-on-primary">{t("title")}</h2>
+      <p className="max-w-xl text-body text-on-primary">{t("text")}</p>
       <ButtonLink href={localePath(locale, "/chat/")} variant="dark">
         {t("button")}
       </ButtonLink>
