@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { wsUrl } from "../lib/api";
 import { getAgentMode } from "../lib/agentMode";
+import { getWorkMode } from "@/src/lib/workMode";
 
 export type LiveCallStatus =
   | "idle"
@@ -417,6 +418,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
       const params = new URLSearchParams();
       params.set("chatId", chatId);
       params.set("mode", getAgentMode());
+      params.set("workMode", getWorkMode());
       if (options.locale) params.set("locale", options.locale);
       const url = `${wsUrl("/ai/zeyrix/live")}?${params.toString()}`;
 

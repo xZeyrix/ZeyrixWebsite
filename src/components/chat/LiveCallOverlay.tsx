@@ -9,6 +9,7 @@ import MicroIcon from "@/src/icons/microphone.svg";
 import CloseIcon from "@/src/icons/close.svg";
 import PhoneIcon from "@/src/icons/phone.svg";
 import { ModeSelector } from "./ModeSelector";
+import { WorkModeSelector } from "./WorkModeSelector";
 import { VoiceWaves } from "./VoiceWaves";
 
 const MOBILE_QUERY = "(max-width: 639px)";
@@ -238,8 +239,9 @@ export function LiveCallOverlay({
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <ModeSelector placement="bottom-right" locked={locked} />
+              <div className="relative sm:static flex items-center gap-1 shrink-0">
+                <ModeSelector placement="bottom-right" locked={locked} compact />
+                <WorkModeSelector placement="bottom-right" locked={locked} compact />
                 <button
                   type="button"
                   onClick={handleClose}

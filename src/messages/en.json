@@ -1201,5 +1201,21 @@
       "name": "Auto",
       "description": "Less critical changes are approved automatically, the most dangerous ones only by you."
     }
+  },
+  "workMode": {
+    "title": "Work mode",
+    "lockedInCall": "The mode can't be changed during a call",
+    "economy": {
+      "name": "Economy",
+      "description": "Lighter models, so credits last longer."
+    },
+    "standard": {
+      "name": "Standard",
+      "description": "Power fits the request."
+    },
+    "max": {
+      "name": "Maximum",
+      "description": "Strongest models of your plan. Uses more credits."
+    }
   }
 }

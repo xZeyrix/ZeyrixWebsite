@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { useFileUpload } from "@/src/hooks/useFileUpload";
 import { AttachmentCard } from "./Attachment";
 import { ModeSelector } from "./ModeSelector";
+import { WorkModeSelector } from "./WorkModeSelector";
 import { mapAttachments, Attachment } from "@/src/types/chat";
 import { useVoiceRecorder } from "@/src/hooks/useVoiceRecorder";
 import { motion, AnimatePresence } from "motion/react";
@@ -309,7 +310,7 @@ export function ComposeArea({
         />
 
         <div className="w-full h-fit flex justify-between gap-5">
-          <div className={`flex items-center gap-1 ${isRecording ? "hidden" : ""}`}>
+          <div className={`relative sm:static flex items-center gap-1 ${isRecording ? "hidden" : ""}`}>
             <button
               className={`
                 size-8 flex items-center justify-center rounded-lg
@@ -321,7 +322,8 @@ export function ComposeArea({
             >
               <PlusIcon className={`${canInteract ? "text-foreground" : "text-foreground-muted/90"} size-4`} />
             </button>
-            <ModeSelector placement="top-left" />
+            <ModeSelector placement="top-left" labelClassName="max-[359px]:hidden" />
+            <WorkModeSelector placement="top-left" labelClassName="max-sm:hidden" />
           </div>
 
           <div

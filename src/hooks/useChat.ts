@@ -18,6 +18,7 @@ import { useLatest } from "./useLatest";
 import { useConnection } from "../components/auth/ConnectionContext";
 import { apiFetch } from "../lib/api";
 import { getAgentMode } from "../lib/agentMode";
+import { getWorkMode } from "@/src/lib/workMode";
 import { AccessInfoModalStatus, accessModalFor, accessModalFromStreamError } from "../components/modals/accessInfo";
 import type { LiveCallEndedInfo } from "./useLiveCall";
 import { cacheGeneratedFileIds } from "../lib/FileCache";
@@ -896,6 +897,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
               requestId: requestId,
               action: action,
               mode: getAgentMode(),
+              workMode: getWorkMode(),
               locale: locale,
               timezone: timezone,
               ...(feedback && feedback.trim()
@@ -1098,6 +1100,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
               fileIds,
               userPrompt: prompt,
               mode: getAgentMode(),
+              workMode: getWorkMode(),
               locale: locale,
               timezone: timezone,
             },
