@@ -4,11 +4,15 @@ import { formatDate } from "@/src/lib/formatDate";
 import { localePath } from "@/src/lib/localePath";
 
 // What stopped the request: the credits of the plan are spent, no model could answer (busy, unavailable or not
-// allowed by the settings of the plan), or the service is busy and keeps its capacity for the paid plans.
+// allowed by the settings of the plan), the service is busy, too many requests or running tasks, or a limit that
+// guests share is spent.
 export type AccessInfoModalStatus =
     | { code: "CREDITS_EXHAUSTED"; resetsAt: string | null }
     | { code: "NO_AVAILABLE_MODEL" }
-    | { code: "SERVICE_OVERLOADED" };
+    | { code: "SERVICE_OVERLOADED" }
+    | { code: "RATE_LIMIT" }
+    | { code: "SIGN_IN_REQUIRED" }
+    | { code: "AGENT_CONFLICT" };
 
 type AccessInfoModalProps = {
     status: AccessInfoModalStatus,
@@ -24,6 +28,9 @@ export function accessModalFor(code: unknown, detail: unknown): AccessInfoModalS
         }
         case "NO_AVAILABLE_MODEL":
         case "SERVICE_OVERLOADED":
+        case "RATE_LIMIT":
+        case "SIGN_IN_REQUIRED":
+        case "AGENT_CONFLICT":
             return { code };
         default:
             return null;
@@ -62,6 +69,14 @@ export function AccessInfoModal({ status, onClose }: AccessInfoModalProps) {
                 <h2 className="text-h2 text-center">{t(status.code)}</h2>
                 <p className="text-body text-center text-foreground-secondary">{description}</p>
                 <div className="flex w-full flex-col gap-2">
+                    {status.code === "SIGN_IN_REQUIRED" && (
+                        <Link
+                            href={localePath(locale, "/login/")}
+                            className="w-full rounded-lg border border-border px-6 py-3 text-center text-btn text-foreground hover:border-foreground-muted"
+                        >
+                            {t("signIn")}
+                        </Link>
+                    )}
                     <button 
                         className="bg-primary text-on-primary text-btn py-3 px-6 rounded-lg hover:bg-primary-hover hover:cursor-pointer w-full"
                         onClick={onClose}

@@ -225,6 +225,16 @@ function adaptText(text: string, status: string, t: Translate): [string, string 
         return t("stoppedByUser");
       } else if (errorCode === "NO_AVAILABLE_MODEL") {
         return t("noAvailableModel");
+      } else if (errorCode === "CREDITS_EXHAUSTED") {
+        return t("creditsExhausted");
+      } else if (errorCode === "RATE_LIMIT") {
+        return t("rateLimit");
+      } else if (errorCode === "SIGN_IN_REQUIRED") {
+        return t("signInRequired");
+      } else if (errorCode === "SERVICE_OVERLOADED") {
+        return t("serviceOverloaded");
+      } else if (errorCode === "AGENT_CONFLICT") {
+        return t("agentConflict");
       } else {
         return t("unknownError", {
           "errorCode": errorCode,

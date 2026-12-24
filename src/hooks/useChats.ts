@@ -175,7 +175,8 @@ export function useChats() {
           const accessModal = accessModalFor(error.code, error.detail);
           if (accessModal) {
             setModalState(accessModal);
-            setComposeError("forbidden");
+            // The notice under the input says the access is over: the other reasons are told by the modal alone.
+            if (accessModal.code === "CREDITS_EXHAUSTED") setComposeError("forbidden");
           }
 
           throw new Error(error.code);

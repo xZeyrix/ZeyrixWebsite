@@ -381,7 +381,12 @@
     "unknownErrorReportSubject": "Unknown error",
     "unknownErrorReportBody": "Hello,\n\nI encountered an unexpected error.\n\nAdditional information:\n[optional - you can add details here]\n\n--- Automatically generated error details ---\nError code: {errorCode}\nStatus code: {statusCode}\nRequest ID: {requestId}\n--- End of automatically generated error details ---\n\nThank you.",
     "stoppedByUser": "### Generation stopped\n\nYou stopped the agent before it finished. Some steps may already have completed.",
-    "noAvailableModel": "### No suitable model right now\n\nNo AI model can take your request at the moment: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes."
+    "noAvailableModel": "### No suitable model right now\n\nNo AI model can take your request at the moment: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes.",
+    "creditsExhausted": "### Credits used up\n\nYou have used all credits of your plan for this period.",
+    "rateLimit": "### Too many requests\n\nYou have reached the limit. Wait a little and try again.",
+    "signInRequired": "### Sign in to continue\n\nGuest access is very busy right now. Sign in to keep going.",
+    "serviceOverloaded": "### The service is busy\n\nTry again in a minute.",
+    "agentConflict": "### The agent is still working\n\nWait for your running task to finish, then send the message again."
   },
   "menu": {
     "home": "Home",
@@ -984,7 +989,14 @@
     "NO_AVAILABLE_MODEL_DESCRIPTION": "No AI model can take your request at the moment: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes.",
     "SERVICE_OVERLOADED": "The service is busy",
     "SERVICE_OVERLOADED_DESCRIPTION": "The service keeps its capacity for the paid plans right now. Try again in a minute.",
-    "viewPlans": "View plans"
+    "viewPlans": "View plans",
+    "signIn": "Sign in",
+    "RATE_LIMIT": "Too many requests",
+    "RATE_LIMIT_DESCRIPTION": "You have reached the limit for this action. Wait a little and try again.",
+    "SIGN_IN_REQUIRED": "Sign in to continue",
+    "SIGN_IN_REQUIRED_DESCRIPTION": "Guest access is very busy right now. Sign in to keep going: an account also gives you more credits, code execution, HTTP requests and scheduled tasks.",
+    "AGENT_CONFLICT": "The agent is still working",
+    "AGENT_CONFLICT_DESCRIPTION": "Wait for your running task to finish before starting another one."
   },
   "login": {
     "mainHeader": "Turn ideas into results",
@@ -1217,5 +1229,14 @@
       "name": "Maximum",
       "description": "Strongest models of your plan. Uses more credits."
     }
+  },
+  "turnstile": {
+    "checkFailed": "The check failed.",
+    "networkError": "Network error.",
+    "failed": "Could not create a session.",
+    "blocked": "Could not create a session. Reload the page later.",
+    "attemptsLeft": "{message} Attempts left: {count}.",
+    "signInRequired": "Too many guests are joining right now. Sign in instead.",
+    "rateLimit": "Too many guest accounts were opened from your network. Sign in instead."
   }
 }

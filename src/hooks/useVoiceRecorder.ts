@@ -198,6 +198,9 @@ export function useVoiceRecorder({
           } catch (error) {
             if (error instanceof Error && error.message === "401") {
               setMicrophoneError("forbidden");
+            } else if (error instanceof Error && ["402", "429", "503"].includes(error.message)) {
+              // Credits, limits and a busy service: the modal has said it already.
+              setMicrophoneError(null);
             } else {
               setMicrophoneError("server-error");
             }
