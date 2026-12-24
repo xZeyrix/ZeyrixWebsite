@@ -10,10 +10,16 @@ interface ConnectionContextValue {
   state: ConnectionState;
   access: Access;
   username: string | null;
+  // A guest account: nothing is linked to it yet.
+  anonymous: boolean;
+  // The dialog that links Telegram to a guest account.
+  linkOpen: boolean;
   auth: AuthState;
   setState: (s: ConnectionState) => void;
   setAccess: (s: Access) => void;
   setUsername: (s: string | null) => void;
+  setAnonymous: (s: boolean) => void;
+  setLinkOpen: (s: boolean) => void;
   setAuth: (s: AuthState) => void;
   retryAuth: () => void;
   authRetryKey: number;
@@ -27,6 +33,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthState>("checking");
   const [authRetryKey, setAuthRetryKey] = useState(0);
   const [username, setUsername] = useState<string | null>(null);
+  const [anonymous, setAnonymous] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
 
   function retryAuth() {
     setAuth("checking");
@@ -39,10 +47,14 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         state,
         access,
         username,
+        anonymous,
+        linkOpen,
         auth,
         setState,
         setAccess,
         setUsername,
+        setAnonymous,
+        setLinkOpen,
         setAuth,
         retryAuth,
         authRetryKey,

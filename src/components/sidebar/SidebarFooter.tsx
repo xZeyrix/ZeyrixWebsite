@@ -8,6 +8,7 @@ import { useSidebar } from "./SidebarContext";
 import { apiFetch } from "@/src/lib/api";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
 import SparklesIcon from "@/src/icons/sparkles.svg";
+import TelegramIcon from "@/src/icons/telegram.svg";
 import { localePath } from "@/src/lib/localePath";
 
 type User = {
@@ -25,7 +26,8 @@ export function SidebarFooter() {
   const t = useTranslations("sidebarFooter");
   const locale = useLocale();
   const router = useRouter();
-  const { setAuth, setAccess, username } = useConnection();
+  const { setAuth, setAccess, username, anonymous, setAnonymous, setLinkOpen } =
+    useConnection();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -71,6 +73,7 @@ export function SidebarFooter() {
     } finally {
       setMenuOpen(false);
       setAccess("disabled");
+      setAnonymous(false);
       setAuth("needs_auth");
       setLoggingOut(false);
       router.replace(getLoginPath(locale));
@@ -98,6 +101,24 @@ export function SidebarFooter() {
           "
           role="menu"
         >
+          {anonymous && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setLinkOpen(true);
+              }}
+              className="
+                w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+                text-left text-body-sm text-foreground-secondary
+                hover:bg-border/40 hover:cursor-pointer
+              "
+            >
+              <TelegramIcon className="size-4 shrink-0" aria-hidden />
+              <span>{t("linkTelegram")}</span>
+            </button>
+          )}
           <Link
             role="menuitem"
             href={localePath(locale, "/plans/")}

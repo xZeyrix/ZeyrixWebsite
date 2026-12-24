@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/src/lib/formatDate";
 import { localePath } from "@/src/lib/localePath";
+import { useConnection } from "../auth/ConnectionContext";
 
 // What stopped the request: the credits of the plan are spent, no model could answer (busy, unavailable or not
 // allowed by the settings of the plan), the service is busy, too many requests or running tasks, or a limit that
@@ -56,6 +57,7 @@ export function accessModalFromStreamError(message: unknown): AccessInfoModalSta
 export function AccessInfoModal({ status, onClose }: AccessInfoModalProps) {
     const t = useTranslations("accessDisabled");
     const locale = useLocale();
+    const { anonymous, setLinkOpen } = useConnection();
 
     const description = status.code === "CREDITS_EXHAUSTED" && status.resetsAt
         ? t("CREDITS_EXHAUSTED_DESCRIPTION_WITH_DATE", {
@@ -69,7 +71,20 @@ export function AccessInfoModal({ status, onClose }: AccessInfoModalProps) {
                 <h2 className="text-h2 text-center">{t(status.code)}</h2>
                 <p className="text-body text-center text-foreground-secondary">{description}</p>
                 <div className="flex w-full flex-col gap-2">
-                    {status.code === "SIGN_IN_REQUIRED" && (
+                    {/* A guest is already signed in: the login page would send them back. Linking keeps their chats. */}
+                    {status.code === "SIGN_IN_REQUIRED" && anonymous && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onClose();
+                                setLinkOpen(true);
+                            }}
+                            className="w-full rounded-lg border border-border px-6 py-3 text-center text-btn text-foreground hover:border-foreground-muted hover:cursor-pointer"
+                        >
+                            {t("signIn")}
+                        </button>
+                    )}
+                    {status.code === "SIGN_IN_REQUIRED" && !anonymous && (
                         <Link
                             href={localePath(locale, "/login/")}
                             className="w-full rounded-lg border border-border px-6 py-3 text-center text-btn text-foreground hover:border-foreground-muted"

@@ -1,4 +1,16 @@
 {
+  "telegramLink": {
+    "title": "Link Telegram",
+    "description": "Your chats, files and databases stay. A linked account gets more credits, code execution, HTTP requests and scheduled tasks.",
+    "button": "Link Telegram",
+    "existsTitle": "This Telegram already has an account",
+    "existsDescription": "Move the chats, files and databases of this guest session into that account? The guest account will be closed. This cannot be undone.",
+    "merge": "Move and sign in",
+    "working": "Moving…",
+    "cancel": "Cancel",
+    "failed": "Could not link Telegram. Try again.",
+    "busy": "An answer is still being written. Wait for it to finish and try again."
+  },
   "notFoundMain": {
     "title": "Page not found",
     "description": "We are very sorry, but we could not find this page.",
@@ -36,6 +48,7 @@
     "scheduleRecurring": "Recurring"
   },
   "sidebarFooter": {
+    "linkTelegram": "Link Telegram",
     "guest": "Guest",
     "logout": "Log out",
     "loggingOut": "Logging out…",

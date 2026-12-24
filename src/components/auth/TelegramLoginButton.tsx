@@ -20,7 +20,7 @@ declare global {
   }
 }
 
-interface TelegramUser {
+export interface TelegramUser {
   id: number;
   first_name: string;
   last_name?: string;
@@ -31,8 +31,13 @@ interface TelegramUser {
 }
 
 interface TelegramLoginButtonProps {
-  onSuccess: () => void;
+  onSuccess?: () => void;
   onError?: (message: string) => void;
+  // Takes over what is done with the Telegram data (linking a guest account). The caller then also reads the result
+  // of the redirect flow, from the address marked with `returnParam`.
+  onAuth?: (user: TelegramUser) => Promise<void>;
+  returnParam?: string;
+  label?: string;
 }
 
 const BOT_ID = process.env.NEXT_PUBLIC_TELEGRAM_BOT_ID;
@@ -43,7 +48,7 @@ function isTelegramInAppBrowser() {
   return Boolean(window.Telegram?.WebApp) || /Telegram/i.test(ua);
 }
 
-function readTelegramAuthFromHash(): TelegramUser | null {
+export function readTelegramAuthFromHash(): TelegramUser | null {
   if (typeof window === "undefined") return null;
   const hash = window.location.hash?.replace(/^#/, "");
   if (!hash) return null;
@@ -61,13 +66,13 @@ function readTelegramAuthFromHash(): TelegramUser | null {
   }
 }
 
-function clearTelegramAuthHash() {
+export function clearTelegramAuthHash() {
   if (typeof window === "undefined") return;
   const { pathname, search } = window.location;
   window.history.replaceState(null, "", `${pathname}${search}`);
 }
 
-function getClientTimezone(): string {
+export function getClientTimezone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   } catch {
@@ -78,6 +83,9 @@ function getClientTimezone(): string {
 export default function TelegramLoginButton({
   onSuccess,
   onError,
+  onAuth,
+  returnParam,
+  label,
 }: TelegramLoginButtonProps) {
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -90,6 +98,12 @@ export default function TelegramLoginButton({
       const msg = t("authCancelled", { name: "Telegram" });
       setError(msg);
       onError?.(msg);
+      setLoading(false);
+      return;
+    }
+
+    if (onAuth) {
+      await onAuth(user);
       setLoading(false);
       return;
     }
@@ -107,7 +121,7 @@ export default function TelegramLoginButton({
       });
 
       if (res.ok) {
-        onSuccess();
+        onSuccess?.();
       } else {
         const msg = t("authFailed", { name: "Telegram" });
         setError(msg);
@@ -123,6 +137,7 @@ export default function TelegramLoginButton({
   }
 
   useEffect(() => {
+    if (onAuth) return;
     const user = readTelegramAuthFromHash();
     if (!user) return;
 
@@ -137,7 +152,9 @@ export default function TelegramLoginButton({
 
   function startLoginViaRedirect(botId: string) {
     const origin = window.location.origin;
-    const returnTo = window.location.href.split("#")[0];
+    const back = new URL(window.location.href.split("#")[0]);
+    if (returnParam) back.searchParams.set(returnParam, "1");
+    const returnTo = back.toString();
 
     const url = new URL("https://oauth.telegram.org/auth");
     url.searchParams.set("bot_id", botId);
@@ -174,7 +191,7 @@ export default function TelegramLoginButton({
       <Script
         src="https://telegram.org/js/telegram-widget.js?22"
         strategy="afterInteractive"
-        onLoad={() => setScriptLoaded(true)}
+        onReady={() => setScriptLoaded(true)}
       />
 
       <button
@@ -189,7 +206,7 @@ export default function TelegramLoginButton({
         <TelegramIcon className="size-5" />
         {loading
           ? t("authInProgress")
-          : t("authViaService", { name: "Telegram" })}
+          : (label ?? t("authViaService", { name: "Telegram" }))}
       </button>
 
       {error && <p className="text-caption text-error mt-2">{error}</p>}

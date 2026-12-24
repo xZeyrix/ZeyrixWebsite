@@ -2,10 +2,12 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useConnection } from "./ConnectionContext";
+import TelegramLinkDialog from "./TelegramLinkDialog";
 import { apiFetch } from "@/src/lib/api";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
-  const { setState, setAccess, setUsername, setAuth, authRetryKey } = useConnection();
+  const { setState, setAccess, setUsername, setAnonymous, setAuth, authRetryKey } =
+    useConnection();
 
   useEffect(() => {
     let active = true;
@@ -20,8 +22,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           throw new Error(`Auth status returned ${response.status}`);
         }
 
-        const data: { authenticated: boolean; access: boolean; username: string | null } =
-          await response.json();
+        const data: {
+          authenticated: boolean;
+          access: boolean;
+          username: string | null;
+          anonymous: boolean;
+        } = await response.json();
 
         if (!active) return;
 
@@ -29,6 +35,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         setAuth(data.authenticated ? "authenticated" : "needs_auth");
         setAccess(data.access ? "granted" : "disabled");
         setUsername(data.username);
+        setAnonymous(data.anonymous);
       } catch {
         if (!active) return;
         setState("unreachable");
@@ -40,7 +47,13 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authRetryKey, setAccess, setAuth, setState, setUsername]);
+  }, [authRetryKey, setAccess, setAnonymous, setAuth, setState, setUsername]);
 
-  return <>{children}</>;
+  // The dialog goes first: its effect has to read the address before the page rewrites it.
+  return (
+    <>
+      <TelegramLinkDialog />
+      {children}
+    </>
+  );
 }
