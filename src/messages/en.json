@@ -71,6 +71,13 @@
     "accessDisabled": "Credits used up"
   },
   "toolApproval": {
+    "position": "Action {current} of {total}",
+    "previous": "Previous action",
+    "next": "Next action",
+    "choiceNone": "no decision yet",
+    "choiceConfirm": "will be executed",
+    "choiceReject": "will be declined",
+    "submitAll": "Send decisions ({decided}/{total})",
     "title": "Confirmation required",
     "cancelled": "Cancelled",
     "expired": "Expired",

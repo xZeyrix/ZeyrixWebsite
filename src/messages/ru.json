@@ -71,6 +71,13 @@
     "accessDisabled": "Кредиты закончились"
   },
   "toolApproval": {
+    "position": "Действие {current} из {total}",
+    "previous": "Предыдущее действие",
+    "next": "Следующее действие",
+    "choiceNone": "решение не принято",
+    "choiceConfirm": "будет выполнено",
+    "choiceReject": "будет отклонено",
+    "submitAll": "Отправить решения ({decided}/{total})",
     "title": "Требуется подтверждение",
     "cancelled": "Отменено",
     "expired": "Истекло",

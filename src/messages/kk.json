@@ -71,6 +71,13 @@
     "accessDisabled": "Кредиттер таусылды"
   },
   "toolApproval": {
+    "position": "{total} әрекеттің {current}-і",
+    "previous": "Алдыңғы әрекет",
+    "next": "Келесі әрекет",
+    "choiceNone": "шешім қабылданбаған",
+    "choiceConfirm": "орындалады",
+    "choiceReject": "қабылданбайды",
+    "submitAll": "Шешімдерді жіберу ({decided}/{total})",
     "title": "Растау қажет",
     "cancelled": "Бас тартылды",
     "expired": "Мерзімі аяқталды",
