@@ -127,6 +127,13 @@ const UPLOAD_BACKLOG_BYTES = 48_000;
 const BACKLOG_HOLD_MS = 1000;
 /** Thinking longer than this on a weak connection shows the warning. */
 const SLOW_REPLY_MS = 4000;
+/** No word about the greeting this long after connecting: stop holding the microphone. */
+const GREETING_WAIT_MS = 15_000;
+/** The longest a greeting may hold the microphone, whatever happens to its playback. */
+const GREETING_MAX_MS = 40_000;
+/** Louder and longer than this talks over a greeting. Higher than for a phrase: the speakers are playing. */
+const BARGE_IN_RMS = 0.04;
+const BARGE_IN_MS = 300;
 
 function readRms(analyser: AnalyserNode | null): number {
   if (!analyser) return 0;
@@ -171,6 +178,32 @@ function emptyPhrase() {
   };
 }
 
+/**
+ * The greeting that opens a call. A blocking one warns about personal data: the user is not heard until it has been
+ * played. Any other one stops as soon as the user talks over it.
+ */
+function newGreeting() {
+  return {
+    /** "waiting" until the server says what kind of greeting comes */
+    phase: "waiting" as "waiting" | "playing" | "done",
+    blocking: false,
+    /** All of its audio has arrived */
+    ended: false,
+    /** It was talked over: the rest of its audio is not played */
+    dropRest: false,
+    since: Date.now(),
+    voicedMs: 0,
+  };
+}
+
+/** Nothing of the user is sent: before the kind of greeting is known, and while a blocking one plays. */
+function holdsMic(greeting: ReturnType<typeof newGreeting>): boolean {
+  return (
+    greeting.phase === "waiting" ||
+    (greeting.phase === "playing" && greeting.blocking)
+  );
+}
+
 function parsePcmRate(mimeType: string | null): number {
   if (!mimeType) return 24000;
   const match = /rate=(\d+)/i.exec(mimeType);
@@ -198,6 +231,9 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
   const playbackAnalyserRef = useRef<AnalyserNode | null>(null);
   const playbackSourcesRef = useRef(new Set<AudioBufferSourceNode>());
   const phraseRef = useRef(emptyPhrase());
+  const greetingRef = useRef(newGreeting());
+  /** A blocking greeting is playing: the UI says why the user is not heard yet. */
+  const [greetingHold, setGreetingHold] = useState(false);
   const agentAudioAtRef = useRef(0);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -254,6 +290,11 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     });
     playbackSourcesRef.current.clear();
     nextPlayTimeRef.current = 0;
+  }, []);
+
+  const finishGreeting = useCallback(() => {
+    greetingRef.current.phase = "done";
+    setGreetingHold(false);
   }, []);
 
   const tearDownMedia = useCallback(() => {
@@ -391,6 +432,8 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     setActivity("listening");
     setNetworkIssue(null);
     phraseRef.current = emptyPhrase();
+    greetingRef.current = newGreeting();
+    setGreetingHold(false);
     agentAudioAtRef.current = 0;
     mutedRef.current = false;
     setMutedState(false);
@@ -462,53 +505,10 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
 
       // The server now has a live session for this chat
       sessionRef.current = { chatId, startedAtMs: Date.now() };
+      greetingRef.current.since = Date.now();
 
-      // Capture mic → PCM 16-bit LE
-      const captureCtx = new AudioContext({ sampleRate: 16000 });
-      captureCtxRef.current = captureCtx;
-      if (captureCtx.state === "suspended") {
-        await captureCtx.resume();
-      }
-
-      const source = captureCtx.createMediaStreamSource(stream);
-      const processor = captureCtx.createScriptProcessor(4096, 1, 1);
-      processorRef.current = processor;
-
-      // Silent gain so the processor graph stays alive without ear feedback
-      const silentGain = captureCtx.createGain();
-      silentGain.gain.value = 0;
-      silentGainRef.current = silentGain;
-
-      processor.onaudioprocess = (event) => {
-        if (generation !== generationRef.current) return;
-        const wsNow = wsRef.current;
-        if (!wsNow || wsNow.readyState !== WebSocket.OPEN) return;
-        try {
-          // Always send a frame while the call is live.
-          // When muted, send silence (zeros) so the server VAD can finalize
-          // the current utterance. Skipping sends entirely used to "hold"
-          // speech until unmute.
-          if (mutedRef.current) {
-            const frames = event.inputBuffer.length;
-            wsNow.send(new ArrayBuffer(frames * 2)); // PCM16 silence
-            return;
-          }
-          const input = event.inputBuffer.getChannelData(0);
-          wsNow.send(floatTo16BitPCM(input));
-        } catch {
-          /* socket may have closed mid-callback */
-        }
-      };
-
-      const micAnalyser = captureCtx.createAnalyser();
-      micAnalyser.fftSize = 1024;
-      micAnalyserRef.current = micAnalyser;
-      source.connect(micAnalyser);
-
-      source.connect(processor);
-      processor.connect(silentGain);
-      silentGain.connect(captureCtx.destination);
-
+      // Listen before anything else is awaited: the greeting arrives at once, and
+      // a message nobody listens for is lost
       ws.onmessage = (event) => {
         if (generation !== generationRef.current) return;
 
@@ -518,10 +518,23 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
               type?: string;
               text?: string;
               mime_type?: string;
+              blocking?: boolean;
               message?: string;
               error_code?: string;
             };
             switch (msg.type) {
+              case "greeting":
+                greetingRef.current = {
+                  ...newGreeting(),
+                  phase: "playing",
+                  blocking: Boolean(msg.blocking),
+                };
+                setGreetingHold(Boolean(msg.blocking));
+                break;
+              case "greeting_end":
+                greetingRef.current.ended = true;
+                greetingRef.current.dropRest = false;
+                break;
               case "audio_format":
                 outputMimeRef.current = msg.mime_type ?? null;
                 break;
@@ -548,6 +561,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
               case "interrupted":
                 stopPlayback();
                 agentAudioAtRef.current = 0;
+                finishGreeting();
                 break;
               case "error":
                 // A code the overlay translates; any other error comes with its own text.
@@ -566,6 +580,8 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
           }
           return;
         }
+
+        if (greetingRef.current.dropRest) return;
 
         if (event.data instanceof ArrayBuffer) {
           void playPcmChunk(event.data);
@@ -594,6 +610,56 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
         // onclose will follow
       };
 
+      // Capture mic → PCM 16-bit LE
+      const captureCtx = new AudioContext({ sampleRate: 16000 });
+      captureCtxRef.current = captureCtx;
+      if (captureCtx.state === "suspended") {
+        await captureCtx.resume().catch(() => {});
+      }
+      // The call may have ended meanwhile (an error from the server, a hang-up)
+      if (generation !== generationRef.current || ws.readyState !== WebSocket.OPEN) {
+        return;
+      }
+
+      const source = captureCtx.createMediaStreamSource(stream);
+      const processor = captureCtx.createScriptProcessor(4096, 1, 1);
+      processorRef.current = processor;
+
+      // Silent gain so the processor graph stays alive without ear feedback
+      const silentGain = captureCtx.createGain();
+      silentGain.gain.value = 0;
+      silentGainRef.current = silentGain;
+
+      processor.onaudioprocess = (event) => {
+        if (generation !== generationRef.current) return;
+        const wsNow = wsRef.current;
+        if (!wsNow || wsNow.readyState !== WebSocket.OPEN) return;
+        try {
+          // Always send a frame while the call is live.
+          // When muted or during a blocking greeting, send silence (zeros) so the server VAD can finalize
+          // the current utterance. Skipping sends entirely used to "hold"
+          // speech until unmute.
+          if (mutedRef.current || holdsMic(greetingRef.current)) {
+            const frames = event.inputBuffer.length;
+            wsNow.send(new ArrayBuffer(frames * 2)); // PCM16 silence
+            return;
+          }
+          const input = event.inputBuffer.getChannelData(0);
+          wsNow.send(floatTo16BitPCM(input));
+        } catch {
+          /* socket may have closed mid-callback */
+        }
+      };
+
+      const micAnalyser = captureCtx.createAnalyser();
+      micAnalyser.fftSize = 1024;
+      micAnalyserRef.current = micAnalyser;
+      source.connect(micAnalyser);
+
+      source.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(captureCtx.destination);
+
       if (generation === generationRef.current) {
         setStatus("live");
       }
@@ -609,6 +675,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
   }, [
     cleanup,
     closeSocket,
+    finishGreeting,
     finishSession,
     options.locale,
     playPcmChunk,
@@ -672,7 +739,31 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
       }
       const speaking = now - agentAudioAtRef.current < AGENT_HOLD_MS;
 
-      if (speaking) {
+      const greeting = greetingRef.current;
+      if (greeting.phase === "waiting") {
+        if (now - greeting.since > GREETING_WAIT_MS) finishGreeting();
+      } else if (greeting.phase === "playing") {
+        // A suspended context plays nothing: the warning has not been heard then
+        const played =
+          greeting.ended &&
+          (!ctx ||
+            (ctx.state === "running" &&
+              nextPlayTimeRef.current <= ctx.currentTime));
+        if (played || now - greeting.since > GREETING_MAX_MS) {
+          finishGreeting();
+        } else if (!greeting.blocking && !mutedRef.current) {
+          const loud = readRms(micAnalyserRef.current) > BARGE_IN_RMS;
+          greeting.voicedMs = loud ? greeting.voicedMs + elapsed : 0;
+          if (greeting.voicedMs >= BARGE_IN_MS) {
+            stopPlayback();
+            agentAudioAtRef.current = 0;
+            greeting.dropRest = !greeting.ended;
+            finishGreeting();
+          }
+        }
+      }
+
+      if (speaking || holdsMic(greeting)) {
         phraseRef.current = emptyPhrase();
       } else {
         const phrase = phraseRef.current;
@@ -730,10 +821,13 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
 
     const interval = setInterval(tick, MONITOR_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [status]);
+  }, [status, finishGreeting, stopPlayback]);
 
   const getUserLevel = useCallback(
-    () => (mutedRef.current ? 0 : toLevel(readRms(micAnalyserRef.current))),
+    () =>
+      mutedRef.current || holdsMic(greetingRef.current)
+        ? 0
+        : toLevel(readRms(micAnalyserRef.current)),
     [],
   );
   const getAgentLevel = useCallback(
@@ -759,6 +853,7 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
     turns,
     activity,
     networkIssue,
+    greetingHold,
     getUserLevel,
     getAgentLevel,
     muted,

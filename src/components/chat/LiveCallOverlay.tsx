@@ -64,6 +64,7 @@ export function LiveCallOverlay({
     turns,
     activity,
     networkIssue,
+    greetingHold,
     getUserLevel,
     getAgentLevel,
     muted,
@@ -294,7 +295,9 @@ export function LiveCallOverlay({
                       ? t("connecting")
                       : t("tapToCall")
                     : status === "live"
-                      ? thinking
+                      ? greetingHold
+                        ? t("greetingHold")
+                        : thinking
                         ? t("thinking")
                         : speaking
                           ? t("speaking")

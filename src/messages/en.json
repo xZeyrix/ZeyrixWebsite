@@ -1090,6 +1090,7 @@
     "newChatTitle": "Call with the agent",
     "createFailed": "Couldn't start the call — try again",
     "thinking": "Chloe is thinking…",
+    "greetingHold": "Listen to Chloe — your microphone turns on after the greeting",
     "speaking": "Chloe is speaking",
     "slowNetwork": "Your internet connection is slow, so Chloe may take longer than usual to reply",
     "offline": "You're offline — Chloe can't hear you"
