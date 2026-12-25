@@ -20,7 +20,7 @@ import { AssistantContent, stripFileTags } from "./AssistantContent";
 import { CopyButton } from "./Buttons";
 import { Step } from "./AgentStep";
 import { StepGroup, groupSteps } from "./StepGroup";
-import { ApprovalCard } from "./ApprovalCard";
+import { ApprovalCarousel } from "./ApprovalCarousel";
 import { useConnection } from "../auth/ConnectionContext";
 import { EMPTY_ERROR_CODE } from "@/src/lib/streamError";
 
@@ -378,18 +378,18 @@ export function MessageBubble({
   // Bumped on every manual open so tool steps and groups remount collapsed.
   const [stepsResetKey, setStepsResetKey] = useState(0);
   steps = steps ? steps : [];
-  const lastAwaitingStep = [...steps]
-    .reverse()
-    .find((s) => s.status === "awaiting_approval");
-  const approvalDetails =
-    lastAwaitingStep?.approvalDetails ?? steps.at(-1)?.approvalDetails;
-  /** Only show approval UI when the message still requires a decision and the step is still awaiting. */
-  const showApprovalCard =
-    status === "approval_required" &&
-    Boolean(approvalDetails) &&
-    approvalDetails?.status === "pending" &&
-    (lastAwaitingStep?.status === "awaiting_approval" ||
-      steps.at(-1)?.status === "awaiting_approval");
+  /** Only show approval UI while the message requires decisions: every step that is still waiting for one. */
+  const pendingApprovals =
+    status === "approval_required"
+      ? steps.flatMap((s) =>
+          s.status === "awaiting_approval" &&
+          s.approvalDetails?.status === "pending"
+            ? [s.approvalDetails]
+            : [],
+        )
+      : [];
+  // The requests of one turn expire together.
+  const approvalDetails = pendingApprovals.at(-1);
 
   const workingMs = useWorkingDuration(
     status,
@@ -580,9 +580,11 @@ export function MessageBubble({
                 </div>
               )}
 
-              {showApprovalCard && (
-                <ApprovalCard
-                  approvalDetails={approvalDetails}
+              {pendingApprovals.length > 0 && (
+                <ApprovalCarousel
+                  // A new set of requests starts with nothing decided.
+                  key={pendingApprovals.map((a) => a.approvalId).join()}
+                  approvals={pendingApprovals}
                   applyToolUse={applyToolUse}
                 />
               )}

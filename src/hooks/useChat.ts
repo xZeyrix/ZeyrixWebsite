@@ -12,6 +12,7 @@ import {
   LiveSessionStatus,
   LiveSessionTranscription,
   TimelineItem,
+  ApprovalDecision,
 } from "../types/chat";
 import { useLocale } from "next-intl";
 import { useLatest } from "./useLatest";
@@ -812,11 +813,7 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
   const retrySendMessageRef = useLatest(retrySendMessage);
 
   const applyToolUse = useCallback(
-    async (
-      requestId: string,
-      action: "confirm" | "reject",
-      feedback?: string,
-    ) => {
+    async (decisions: ApprovalDecision[]) => {
       const targetChatId = previousChatIdRef.current;
       if (!targetChatId || isChatStreaming(targetChatId)) return;
 
@@ -841,13 +838,16 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
             if (step.status !== "awaiting_approval" || !step.approvalDetails) {
               return step;
             }
-            if (step.approvalDetails.approvalId !== requestId) return step;
+            const decision = decisions.find(
+              (d) => d.requestId === step.approvalDetails!.approvalId,
+            );
+            if (!decision) return step;
             return {
               ...step,
-              status: (action === "confirm" ? "in_progress" : "denied") as typeof step.status,
+              status: (decision.action === "confirm" ? "in_progress" : "denied") as typeof step.status,
               approvalDetails: {
                 ...step.approvalDetails,
-                status: (action === "confirm" ? "approved" : "rejected") as NonNullable<
+                status: (decision.action === "confirm" ? "approved" : "rejected") as NonNullable<
                   typeof step.approvalDetails
                 >["status"],
                 appliedAt: new Date().toISOString(),
@@ -894,15 +894,15 @@ export function useChat(setModalState: Dispatch<SetStateAction<AccessInfoModalSt
           await streamAI(
             `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/ai/apply_tool`,
             {
-              requestId: requestId,
-              action: action,
+              decisions: decisions.map(({ requestId, action, feedback }) => ({
+                requestId,
+                action,
+                ...(feedback?.trim() ? { feedback: feedback.trim() } : {}),
+              })),
               mode: getAgentMode(),
               workMode: getWorkMode(),
               locale: locale,
               timezone: timezone,
-              ...(feedback && feedback.trim()
-                ? { feedback: feedback.trim() }
-                : {}),
             },
             (event) => {
               receivedStreamEvent = true;

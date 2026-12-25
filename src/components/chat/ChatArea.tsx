@@ -1,5 +1,5 @@
 "use client";
-import { Message, Attachment, TimelineItem } from "@/src/types/chat";
+import { ApprovalDecision, Message, Attachment, TimelineItem } from "@/src/types/chat";
 import { useConnection } from "../auth/ConnectionContext";
 import { MessageBubble } from "./MessageBubble";
 import { LiveSessionCard } from "./LiveSessionCard";
@@ -27,10 +27,7 @@ type ChatAreaProps = {
   timeline?: TimelineItem[];
   error: string | null;
   compactEmptyState?: boolean;
-  applyToolUse: (
-    requestId: string,
-    action: "confirm" | "reject",
-  ) => Promise<void>;
+  applyToolUse: (decisions: ApprovalDecision[]) => Promise<void>;
   retrySendMessage: (
     id: string,
     prompt: string,

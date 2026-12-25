@@ -82,6 +82,13 @@ export type StreamEvent =
     }
   | { type: "error"; message: string };
 
+/** What the user decided about one approval. */
+export type ApprovalDecision = {
+  requestId: string;
+  action: "confirm" | "reject";
+  feedback?: string;
+};
+
 export type ApprovalDetails = {
   approvalId: string;
   approvalExpiresAt: string;
@@ -124,11 +131,8 @@ export type Message = {
   pendingSkeleton?: boolean;
   /** Present when loaded from ConversationObjectUnion */
   kind?: "message";
-  applyToolUse: (
-    requestId: string,
-    action: "confirm" | "reject",
-    feedback?: string,
-  ) => Promise<void>;
+  /** Sends the decisions about every approval the message waits for, at once. */
+  applyToolUse: (decisions: ApprovalDecision[]) => Promise<void>;
   retrySendMessage?: (
     id: string,
     prompt: string,

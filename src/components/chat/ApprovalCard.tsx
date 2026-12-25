@@ -6,7 +6,7 @@ import ConfirmedIcon from "@/src/icons/check.svg";
 import CloseIcon from "@/src/icons/close.svg";
 import ExpiredIcon from "@/src/icons/time.svg";
 
-import { ApprovalDetails } from "@/src/types/chat";
+import { ApprovalDecision, ApprovalDetails } from "@/src/types/chat";
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -24,33 +24,21 @@ function timeAgo(date: Date, locale: string) {
 
 export function ApprovalCard({
   approvalDetails,
-  applyToolUse,
+  decision,
+  submitting,
+  onDecide,
 }: {
-  approvalDetails: ApprovalDetails | undefined;
-  applyToolUse: (
-    requestId: string,
-    action: "confirm" | "reject",
-    feedback?: string,
-  ) => Promise<void>;
+  approvalDetails: ApprovalDetails;
+  /** The choice made and not sent yet (one of several approvals). */
+  decision?: ApprovalDecision;
+  submitting: boolean;
+  onDecide: (decision: ApprovalDecision) => void;
 }) {
   const t = useTranslations("toolApproval");
   const locale = useLocale();
   const [isParamsDisplay, setIsParamsDisplay] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [feedback, setFeedback] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  if (!approvalDetails) {
-    return (
-      <div className="flex justify-start">
-        <div className="bg-error/10 border-l-2 border-error px-5 py-6 rounded-[20px] max-w-[90%]">
-          <p className="font-sans text-body-lg text-foreground whitespace-pre-line">
-            {t("failedToLoad")}
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const [feedback, setFeedback] = useState(decision?.feedback ?? "");
 
   const {
     actionSummary,
@@ -68,18 +56,20 @@ export function ApprovalCard({
   const isExpired = new Date() > new Date(approvalExpiresAt) && !appliedAt;
   const isActive = status === "pending" && !isExpired;
 
-  async function runAction(
-    action: "confirm" | "reject",
-    feedbackText?: string,
-  ) {
+  function runAction(action: "confirm" | "reject", feedbackText?: string) {
     if (submitting) return;
-    setSubmitting(true);
-    try {
-      await applyToolUse(approvalId, action, feedbackText);
-    } finally {
-      setSubmitting(false);
-    }
+    setFeedbackOpen(false);
+    onDecide({ requestId: approvalId, action, feedback: feedbackText });
   }
+
+  const chosen = !decision
+    ? null
+    : decision.action === "confirm"
+      ? "confirm"
+      : decision.feedback
+        ? "feedback"
+        : "reject";
+  const chosenRing = "ring-2 ring-primary ring-offset-2 ring-offset-elevated";
 
   return (
     <div className="flex justify-start">
@@ -158,35 +148,41 @@ export function ApprovalCard({
                 <button
                   type="button"
                   disabled={submitting}
-                  className="
+                  aria-pressed={chosen === "confirm"}
+                  className={`
                                     bg-primary text-on-primary rounded-lg px-3 py-2
                                     hover:cursor-pointer hover:bg-primary-hover
                                     disabled:opacity-50 disabled:cursor-not-allowed
-                                "
-                  onClick={() => void runAction("confirm")}
+                                    ${chosen === "confirm" ? chosenRing : ""}
+                                `}
+                  onClick={() => runAction("confirm")}
                 >
                   {t("continue")}
                 </button>
                 <button
                   type="button"
                   disabled={submitting}
-                  className="
+                  aria-pressed={chosen === "reject"}
+                  className={`
                                     text-foreground-secondary border border-border rounded-lg px-3 py-2
                                     hover:cursor-pointer hover:bg-surface/30
                                     disabled:opacity-50 disabled:cursor-not-allowed
-                                "
-                  onClick={() => void runAction("reject")}
+                                    ${chosen === "reject" ? chosenRing : ""}
+                                `}
+                  onClick={() => runAction("reject")}
                 >
                   {t("decline")}
                 </button>
                 <button
                   type="button"
                   disabled={submitting}
-                  className="
+                  aria-pressed={chosen === "feedback"}
+                  className={`
                                     text-foreground-secondary border border-border rounded-lg px-3 py-2
                                     hover:cursor-pointer hover:bg-surface/30
                                     disabled:opacity-50 disabled:cursor-not-allowed
-                                "
+                                    ${chosen === "feedback" ? chosenRing : ""}
+                                `}
                   onClick={() => setFeedbackOpen((v) => !v)}
                 >
                   {t("declineWithFeedback")}
@@ -237,7 +233,7 @@ export function ApprovalCard({
                             disabled={submitting || !feedback.trim()}
                             className="rounded-lg bg-primary px-3 py-1.5 text-body-sm text-on-primary hover:bg-primary-hover hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             onClick={() =>
-                              void runAction("reject", feedback.trim())
+                              runAction("reject", feedback.trim())
                             }
                           >
                             {t("sendFeedback")}

@@ -8,6 +8,7 @@ import {
   LiveSessionObject,
   LiveSessionStatus,
   Message,
+  ApprovalDecision,
 } from "@/src/types/chat";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { MessageBubble } from "./MessageBubble";
@@ -38,10 +39,7 @@ function statusTone(status: LiveSessionStatus): string {
 
 type LiveSessionCardProps = {
   session: LiveSessionObject;
-  applyToolUse?: (
-    requestId: string,
-    action: "confirm" | "reject",
-  ) => Promise<void>;
+  applyToolUse?: (decisions: ApprovalDecision[]) => Promise<void>;
 };
 
 export function LiveSessionCard({
@@ -189,10 +187,7 @@ function InternalMessage({
   applyToolUse,
 }: {
   message: Message;
-  applyToolUse?: (
-    requestId: string,
-    action: "confirm" | "reject",
-  ) => Promise<void>;
+  applyToolUse?: (decisions: ApprovalDecision[]) => Promise<void>;
 }) {
   const t = useTranslations("liveSession");
 
