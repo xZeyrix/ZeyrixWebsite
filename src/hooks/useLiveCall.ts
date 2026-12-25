@@ -598,10 +598,10 @@ export function useLiveCall(options: UseLiveCallOptions = {}) {
         wsRef.current = null;
         finishSession("ended");
         if (intentionalCloseRef.current) {
-          setStatus("ended");
+          setStatus((prev) => (prev === "error" ? prev : "ended"));
         } else {
           // Server closed the socket (often after one model turn — see backend FIRST_COMPLETED)
-          setStatus("ended");
+          setStatus((prev) => (prev === "error" ? prev : "ended"));
           setError((prev) => prev ?? "Connection closed by server");
         }
       };
