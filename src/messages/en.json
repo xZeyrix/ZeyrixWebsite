@@ -593,7 +593,9 @@
       "optOutHint": "When on, only models that don't learn from requests are used for you.",
       "saveFailed": "Couldn't save the choice. Try again.",
       "choiceNeedsPlus": "On the Free plan the choice isn't available. The Plus plan lets you keep your requests out of model training.",
-      "choiceNotNeeded": "Your plan already excludes models that learn from requests, so there is nothing to switch."
+      "choiceNotNeeded": "Your plan already excludes models that learn from requests, so there is nothing to switch.",
+      "loggingFallbackLabel": "Allow providers that keep logs as a last resort",
+      "loggingFallbackHint": "Applies only to sensitive data and only when no zero-retention model is left, so that the request does not fail. Such providers don't train on the data or sell it."
     },
     "loadFailed": "Couldn't load the plans. Check your connection and try again.",
     "retry": "Try again",

@@ -54,6 +54,7 @@ export default function PlansClient() {
                 saving={data.saving}
                 saveError={data.saveError}
                 onChange={(optOut) => void data.changeTrainingOptOut(optOut)}
+                onLoggingFallbackChange={(optOut) => void data.changeLoggingFallbackOptOut(optOut)}
               />
             )}
           </div>

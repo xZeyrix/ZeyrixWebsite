@@ -55,6 +55,10 @@ export function fetchPrivacy(): Promise<ApiResult<PrivacySettings>> {
   return request("/api/privacy", "GET", undefined, async (res) => (await res.json()) as PrivacySettings);
 }
 
+export function setLoggingFallbackOptOut(optOut: boolean): Promise<ApiResult<PrivacySettings>> {
+  return request("/api/privacy/logging-fallback", "PUT", { optOut }, async (res) => (await res.json()) as PrivacySettings);
+}
+
 export function setTrainingOptOut(optOut: boolean): Promise<ApiResult<PrivacySettings>> {
   return request("/api/privacy/training", "PUT", { optOut }, async (res) => (await res.json()) as PrivacySettings);
 }

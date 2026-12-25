@@ -5,8 +5,10 @@ import {
   fetchPlans,
   fetchPrivacy,
   fetchSubscription,
+  setLoggingFallbackOptOut,
   setTrainingOptOut,
 } from "../lib/plansApi";
+import type { ApiResult } from "../lib/databasesApi";
 import type { PlanInfo, PrivacySettings, Subscription } from "../types/plans";
 
 /**
@@ -70,10 +72,10 @@ export function usePlansData(authenticated: boolean) {
     setAttempt((value) => value + 1);
   }, []);
 
-  const changeTrainingOptOut = useCallback(async (optOut: boolean) => {
+  const savePrivacy = useCallback(async (request: Promise<ApiResult<PrivacySettings>>) => {
     setSaving(true);
     setSaveError(null);
-    const result = await setTrainingOptOut(optOut);
+    const result = await request;
     setSaving(false);
 
     if (result.ok) {
@@ -82,6 +84,15 @@ export function usePlansData(authenticated: boolean) {
       setSaveError({ message: result.message });
     }
   }, []);
+
+  const changeTrainingOptOut = useCallback(
+    (optOut: boolean) => savePrivacy(setTrainingOptOut(optOut)),
+    [savePrivacy],
+  );
+  const changeLoggingFallbackOptOut = useCallback(
+    (optOut: boolean) => savePrivacy(setLoggingFallbackOptOut(optOut)),
+    [savePrivacy],
+  );
 
   return {
     plans,
@@ -93,5 +104,6 @@ export function usePlansData(authenticated: boolean) {
     saveError,
     retry,
     changeTrainingOptOut,
+    changeLoggingFallbackOptOut,
   };
 }

@@ -43,6 +43,7 @@ export interface PrivacySettings {
   canOptOutOfTraining: boolean;
   trainingModelsAllowed: boolean;
   personalDataHidden: boolean;
+  loggingFallbackOptOut: boolean;
 }
 
 export const PLAN_ORDER: readonly PlanId[] = ["free", "plus", "pro", "max"];
