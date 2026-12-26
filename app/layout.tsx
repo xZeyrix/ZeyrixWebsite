@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Anton_SC, Oswald } from "next/font/google";
 import "./[locale]/globals.css";
+import ThemeKeeper from "@/src/components/ThemeKeeper";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
@@ -51,6 +52,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-sans antialiased bg-background text-foreground">
+        <ThemeKeeper />
         {children}
       </body>
     </html>

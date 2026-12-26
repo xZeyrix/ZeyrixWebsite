@@ -2,6 +2,8 @@ export type Theme = "light" | "dark";
 
 const STORAGE_KEY = "theme";
 const listeners = new Set<() => void>();
+// The choice made on this page, for when storage is blocked.
+let chosen: Theme | null = null;
 
 /** The theme lives in <html data-theme>: the inline script in app/layout.tsx sets it before the first paint. */
 function read(): Theme {
@@ -28,7 +30,50 @@ export type ThemeChangeOptions = {
   origin?: { x: number; y: number };
 };
 
+/** The theme the page should have: the saved choice, otherwise the one of the system. */
+function preferred(): Theme {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    // Storage can be blocked.
+  }
+  return chosen ?? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+}
+
+/**
+ * Keeps <html data-theme> in step with `preferred`. React removes every attribute of <html> when it mounts it again
+ * (which leaves the dark default), a page restored from the back/forward cache has the theme it was left with, and
+ * another tab can change the choice.
+ */
+export function keepTheme() {
+  const root = document.documentElement;
+  const system = window.matchMedia("(prefers-color-scheme: light)");
+
+  function restore() {
+    const theme = preferred();
+    if (root.dataset.theme === theme) return;
+    root.dataset.theme = theme;
+    listeners.forEach((listener) => listener());
+  }
+
+  const observer = new MutationObserver(restore);
+  observer.observe(root, { attributeFilter: ["data-theme"] });
+  window.addEventListener("storage", restore);
+  window.addEventListener("pageshow", restore);
+  system.addEventListener("change", restore);
+  restore();
+
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("storage", restore);
+    window.removeEventListener("pageshow", restore);
+    system.removeEventListener("change", restore);
+  };
+}
+
 function commit(theme: Theme) {
+  chosen = theme;
   document.documentElement.dataset.theme = theme;
   try {
     localStorage.setItem(STORAGE_KEY, theme);
