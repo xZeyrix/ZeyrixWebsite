@@ -9,10 +9,13 @@ export type AuthState = "checking" | "needs_auth" | "authenticated" | "error";
 interface ConnectionContextValue {
   state: ConnectionState;
   access: Access;
+  // Why the access is off, as the error code of the backend; null when it is on or for spent credits found mid-chat.
+  accessReason: string | null;
+  setAccessReason: (s: string | null) => void;
   username: string | null;
   // A guest account: nothing is linked to it yet.
   anonymous: boolean;
-  // The dialog that links Telegram to a guest account.
+  // The dialog that links Telegram or Google to a guest account.
   linkOpen: boolean;
   auth: AuthState;
   setState: (s: ConnectionState) => void;
@@ -30,6 +33,7 @@ const ConnectionContext = createContext<ConnectionContextValue | null>(null);
 export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ConnectionState>("connecting");
   const [access, setAccess] = useState<Access>("loading");
+  const [accessReason, setAccessReason] = useState<string | null>(null);
   const [auth, setAuth] = useState<AuthState>("checking");
   const [authRetryKey, setAuthRetryKey] = useState(0);
   const [username, setUsername] = useState<string | null>(null);
@@ -46,6 +50,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         access,
+        accessReason,
+        setAccessReason,
         username,
         anonymous,
         linkOpen,

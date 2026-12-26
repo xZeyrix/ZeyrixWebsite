@@ -37,7 +37,9 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
   const [isGetAccessModalOpen, setIsGetAccessModalOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<ConversationKind>("chat");
 
-  const { state, access, auth } = useConnection();
+  const { state, access, accessReason, auth, anonymous, setLinkOpen } = useConnection();
+  const guestsOff = accessReason === "GUEST_ACCESS_DISABLED";
+  const banner = guestsOff ? "guest" : accessReason === "FREE_TIER_DISABLED" ? "free" : "notActivated";
   const router = useRouter();
   const pathname = usePathname();
   const locale = useLocale();
@@ -85,29 +87,29 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
       ) : (
         <div className="flex flex-col h-dvh w-full">
           {access === "disabled" && (
-            <div className="bg-warning text-on-primary h-fit flex flex-col sm:flex-row sm:h-12 justify-between items-center shrink-0 px-6 py-1 gap-1">
+            <div className="bg-warning text-on-warning h-fit flex flex-col sm:flex-row sm:h-12 justify-between items-center shrink-0 px-6 py-1 gap-1">
               <div className="flex flex-row gap-3 items-center min-w-0 max-w-full">
                 <LockIcon className="w-fit shrink-0" />
                 <p className="lg:hidden truncate w-full">
-                  {t("notActivatedShort")}
+                  {t(`${banner}Short`)}
                 </p>
                 <p className="hidden lg:inline truncate w-full">
-                  {t("notActivatedLong")}
+                  {t(`${banner}Long`)}
                 </p>
               </div>
 
               <div className="flex shrink-0 flex-row gap-2">
                 <Link
                   href={localePath(locale, "/plans/")}
-                  className="border shrink-0 border-on-primary text-on-primary text-btn py-1.5 px-3 rounded-lg hover:bg-border/20"
+                  className="border shrink-0 border-on-warning text-on-warning text-btn py-1.5 px-3 rounded-lg hover:bg-border/20"
                 >
                   {t("viewPlans")}
                 </Link>
                 <button
-                  className="border shrink-0 border-on-primary text-on-primary text-btn py-1.5 px-3 rounded-lg hover:cursor-pointer hover:bg-border/20"
-                  onClick={() => setIsGetAccessModalOpen(true)}
+                  className="border shrink-0 border-on-warning text-on-warning text-btn py-1.5 px-3 rounded-lg hover:cursor-pointer hover:bg-border/20"
+                  onClick={() => (guestsOff && anonymous ? setLinkOpen(true) : setIsGetAccessModalOpen(true))}
                 >
-                  {t("getAccess")}
+                  {guestsOff && anonymous ? t("signIn") : t("getAccess")}
                 </button>
               </div>
             </div>

@@ -407,7 +407,9 @@
     "rateLimit": "### Too many requests\n\nYou have reached the limit. Wait a little and try again.",
     "signInRequired": "### Sign in to continue\n\nGuest access is very busy right now. Sign in to keep going.",
     "serviceOverloaded": "### The service is busy\n\nTry again in a minute.",
-    "agentConflict": "### The agent is still working\n\nWait for your running task to finish, then send the message again."
+    "agentConflict": "### The agent is still working\n\nWait for your running task to finish, then send the message again.",
+    "guestAccessDisabled": "Guest access is switched off. Link an account to continue.",
+    "freeTierDisabled": "The free plan is not available at the moment."
   },
   "menu": {
     "home": "Home",
@@ -1020,7 +1022,15 @@
     "SIGN_IN_REQUIRED": "Sign in to continue",
     "SIGN_IN_REQUIRED_DESCRIPTION": "Guest access is very busy right now. Sign in to keep going: an account also gives you more credits, code execution, HTTP requests and scheduled tasks.",
     "AGENT_CONFLICT": "The agent is still working",
-    "AGENT_CONFLICT_DESCRIPTION": "Wait for your running task to finish before starting another one."
+    "AGENT_CONFLICT_DESCRIPTION": "Wait for your running task to finish before starting another one.",
+    "GUEST_ACCESS_DISABLED": "Sign in to continue",
+    "GUEST_ACCESS_DISABLED_DESCRIPTION": "Guest access is switched off at the moment. Link an account: your chats stay.",
+    "FREE_TIER_DISABLED": "The free plan is unavailable",
+    "FREE_TIER_DISABLED_DESCRIPTION": "The free plan is switched off at the moment. You can use the agent with a paid plan or an invite.",
+    "guestShort": "Guest access is switched off.",
+    "guestLong": "Guest access is switched off at the moment. Link an account to continue: your chats stay.",
+    "freeShort": "The free plan is unavailable.",
+    "freeLong": "The free plan is switched off at the moment. You can use the agent with a paid plan or an invite."
   },
   "login": {
     "mainHeader": "Turn ideas into results",

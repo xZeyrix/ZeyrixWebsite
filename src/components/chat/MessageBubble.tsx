@@ -231,6 +231,10 @@ function adaptText(text: string, status: string, t: Translate): [string, string 
         return t("rateLimit");
       } else if (errorCode === "SIGN_IN_REQUIRED") {
         return t("signInRequired");
+      } else if (errorCode === "GUEST_ACCESS_DISABLED") {
+        return t("guestAccessDisabled");
+      } else if (errorCode === "FREE_TIER_DISABLED") {
+        return t("freeTierDisabled");
       } else if (errorCode === "SERVICE_OVERLOADED") {
         return t("serviceOverloaded");
       } else if (errorCode === "AGENT_CONFLICT") {

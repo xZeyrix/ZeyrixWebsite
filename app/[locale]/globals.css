@@ -10,8 +10,10 @@
   --color-primary-active: #ffc400;
   --color-primary-surface: #241e0a;
   --color-primary-outline: #987500;
-  /* Text and icons on top of a primary (or warning) fill: dark in both themes, it is the readable one on gold */
+  /* Text and icons on top of a primary fill: the colour of the page background in either theme */
   --color-on-primary: #121212;
+  /* The same on top of a warning fill: dark in both themes */
+  --color-on-warning: #121212;
 
   /* Dark */
   --color-background: #121212;
@@ -139,6 +141,7 @@
   --color-primary-active: #a97700;
   --color-primary-surface: #fff3cc;
   --color-primary-outline: #bca977;
+  --color-on-primary: #ffffff;
 
   /* Light */
   --color-background: #ffffff;
