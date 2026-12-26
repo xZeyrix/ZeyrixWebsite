@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useConnection } from "./ConnectionContext";
-import TelegramLinkDialog from "./TelegramLinkDialog";
+import AccountLinkDialog from "./AccountLinkDialog";
 import { apiFetch } from "@/src/lib/api";
 
 export default function AuthGate({ children }: { children: ReactNode }) {
@@ -52,7 +52,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   // The dialog goes first: its effect has to read the address before the page rewrites it.
   return (
     <>
-      <TelegramLinkDialog />
+      <AccountLinkDialog />
       {children}
     </>
   );

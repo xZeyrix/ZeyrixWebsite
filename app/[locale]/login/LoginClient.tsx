@@ -2,16 +2,19 @@
 
 import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import TelegramLoginButton from "@/src/components/auth/TelegramLoginButton";
-import TurnstileWidget from "@/src/components/auth/TurnstileWidget";
+import GoogleLoginButton from "@/src/components/auth/GoogleLoginButton";
+import AnonymousButton from "@/src/components/auth/AnonymousButton";
+import Turnstile, { useTurnstile } from "@/src/components/auth/Turnstile";
+import { useAuthOptions } from "@/src/hooks/useAuthOptions";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
 import ConnectionErrorScreen from "@/src/components/auth/ConnectionErrorScreen";
 import ConnectionCheckingScreen from "@/src/components/auth/ConnectionCheckingScreen";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import MainLogo from "@/public/icons/logoMain.svg";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 
 const container = {
   hidden: {},
@@ -36,7 +39,8 @@ export default function LoginClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const locale = useLocale();
-  const [anonymous, setAnonymous] = useState(false);
+  const options = useAuthOptions();
+  const turnstile = useTurnstile();
   const t = useTranslations("login");
 
   useEffect(() => {
@@ -97,51 +101,23 @@ export default function LoginClient() {
               variants={item}
               className="flex flex-col gap-3 rounded-2xl border border-border bg-background px-4 py-4"
             >
-              <TelegramLoginButton onSuccess={handleSuccess} />
+              {options?.google && (
+                <GoogleLoginButton turnstile={turnstile} onSuccess={handleSuccess} />
+              )}
+              <TelegramLoginButton turnstile={turnstile} onSuccess={handleSuccess} />
 
-              <div className="flex items-center gap-3 text-caption text-foreground-muted">
-                <span className="h-px flex-1 bg-border" />
-                {t("or")}
-                <span className="h-px flex-1 bg-border" />
-              </div>
+              {options?.anonymousSignup && options.freeTier && (
+                <>
+                  <div className="flex items-center gap-3 text-caption text-foreground-muted">
+                    <span className="h-px flex-1 bg-border" />
+                    {t("or")}
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                  <AnonymousButton turnstile={turnstile} onSuccess={handleSuccess} />
+                </>
+              )}
 
-              <AnimatePresence mode="wait" initial={false}>
-                {!anonymous ? (
-                  <motion.button
-                    key="anonymous-button"
-                    type="button"
-                    onClick={() => setAnonymous(true)}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.15 }}
-                    className="flex w-full items-center justify-center rounded-xl border border-border px-5 py-3 text-btn text-foreground-secondary transition-colors hover:bg-elevated hover:text-foreground hover:cursor-pointer"
-                  >
-                    {t("continueAnonymously")}
-                  </motion.button>
-                ) : (
-                  <motion.div
-                    key="anonymous-panel"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex flex-col items-start gap-3"
-                  >
-                    <p className="text-body-sm text-foreground-secondary">
-                      {t("wait")}
-                    </p>
-                    <TurnstileWidget onSuccess={handleSuccess} />
-                    <button
-                      type="button"
-                      onClick={() => setAnonymous(false)}
-                      className="text-caption text-foreground-muted underline underline-offset-4 transition-colors hover:text-foreground hover:cursor-pointer"
-                    >
-                      {t("anotherWay")}
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <Turnstile controller={turnstile} />
             </motion.div>
 
             <motion.p

@@ -116,7 +116,7 @@ export function SidebarFooter() {
               "
             >
               <TelegramIcon className="size-4 shrink-0" aria-hidden />
-              <span>{t("linkTelegram")}</span>
+              <span>{t("linkAccount")}</span>
             </button>
           )}
           <Link

@@ -1,14 +1,15 @@
 {
-  "telegramLink": {
-    "title": "Link Telegram",
+  "accountLink": {
+    "title": "Link an account",
     "description": "Your chats, files and databases stay. A linked account gets more credits, code execution, HTTP requests and scheduled tasks.",
-    "button": "Link Telegram",
-    "existsTitle": "This Telegram already has an account",
+    "google": "Link Google",
+    "telegram": "Link Telegram",
+    "existsTitle": "This account is already in use",
     "existsDescription": "Move the chats, files and databases of this guest session into that account? The guest account will be closed. This cannot be undone.",
     "merge": "Move and sign in",
     "working": "Moving…",
     "cancel": "Cancel",
-    "failed": "Could not link Telegram. Try again.",
+    "failed": "Could not link the account. Try again.",
     "busy": "An answer is still being written. Wait for it to finish and try again."
   },
   "notFoundMain": {
@@ -48,7 +49,7 @@
     "scheduleRecurring": "Recurring"
   },
   "sidebarFooter": {
-    "linkTelegram": "Link Telegram",
+    "linkAccount": "Link account",
     "guest": "Guest",
     "logout": "Log out",
     "loggingOut": "Logging out…",
@@ -515,7 +516,7 @@
     },
     "cta": {
       "title": "Try ZeyrixAI",
-      "text": "Sign in with Telegram or continue anonymously and ask your first question.",
+      "text": "Sign in and ask your first question.",
       "button": "Open ZeyrixAI"
     }
   },
@@ -575,7 +576,7 @@
       "unlimited": "Credits don't limit administrator accounts.",
       "activeUntil": "Active until {date}.",
       "endsNoRenew": "Ends on {date} and will not renew.",
-      "anonymousNote": "This is an anonymous account, so it gets fewer credits than an account signed in with Telegram.",
+      "anonymousNote": "This is an anonymous account, so it gets fewer credits than a signed-in one.",
       "signInTitle": "See your plan and credits",
       "signInText": "Sign in to see which plan you are on and how many credits are left.",
       "signIn": "Sign in",
@@ -1261,6 +1262,7 @@
     "blocked": "Could not create a session. Reload the page later.",
     "attemptsLeft": "{message} Attempts left: {count}.",
     "signInRequired": "Too many guests are joining right now. Sign in instead.",
-    "rateLimit": "Too many guest accounts were opened from your network. Sign in instead."
+    "rateLimit": "Too many guest accounts were opened from your network. Sign in instead.",
+    "guestsDisabled": "Guest access is switched off. Sign in to continue."
   }
 }

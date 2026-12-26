@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import TelegramIcon from "@/src/icons/telegram.svg";
 import { apiFetch } from "@/src/lib/api";
 import { useLocale, useTranslations } from "next-intl";
+import { getClientTimezone } from "@/src/lib/timezone";
+import { AUTH_BUTTON_CLASS } from "./authButton";
+import { useTurnstileReady, type TurnstileController } from "./Turnstile";
+import { useBackFromRedirect } from "@/src/hooks/useBackFromRedirect";
 
 declare global {
   interface Window {
@@ -31,6 +35,7 @@ export interface TelegramUser {
 }
 
 interface TelegramLoginButtonProps {
+  turnstile: TurnstileController;
   onSuccess?: () => void;
   onError?: (message: string) => void;
   // Takes over what is done with the Telegram data (linking a guest account). The caller then also reads the result
@@ -72,15 +77,8 @@ export function clearTelegramAuthHash() {
   window.history.replaceState(null, "", `${pathname}${search}`);
 }
 
-export function getClientTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
 export default function TelegramLoginButton({
+  turnstile,
   onSuccess,
   onError,
   onAuth,
@@ -92,6 +90,15 @@ export default function TelegramLoginButton({
   const [error, setError] = useState<string | null>(null);
   const t = useTranslations("login");
   const locale = useLocale();
+  const ready = useTurnstileReady(turnstile);
+  const leaving = useRef(false);
+
+  useBackFromRedirect(() => {
+    if (!leaving.current) return;
+    leaving.current = false;
+    setLoading(false);
+    setError(t("authCancelled", { name: "Telegram" }));
+  });
 
   async function handleAuth(user: TelegramUser | false) {
     if (!user) {
@@ -109,6 +116,7 @@ export default function TelegramLoginButton({
     }
 
     try {
+      const turnstileToken = await turnstile.take();
       const res = await apiFetch("/api/auth/telegram", {
         method: "POST",
         credentials: "include",
@@ -117,6 +125,7 @@ export default function TelegramLoginButton({
           ...user,
           locale,
           timezone: getClientTimezone(),
+          turnstile_token: turnstileToken,
         }),
       });
 
@@ -162,6 +171,7 @@ export default function TelegramLoginButton({
     url.searchParams.set("request_access", "write");
     url.searchParams.set("return_to", returnTo);
 
+    leaving.current = true;
     window.location.assign(url.toString());
   }
 
@@ -198,10 +208,11 @@ export default function TelegramLoginButton({
         onClick={() => BOT_ID && startLogin(BOT_ID)}
         disabled={
           loading ||
+          !ready ||
           !BOT_ID ||
           (!isTelegramInAppBrowser() && !scriptLoaded)
         }
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2AABEE] px-5 py-3 text-btn text-white transition-colors hover:bg-[#229ED9] disabled:cursor-not-allowed disabled:opacity-50 hover:cursor-pointer"
+        className={AUTH_BUTTON_CLASS}
       >
         <TelegramIcon className="size-5" />
         {loading
