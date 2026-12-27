@@ -1,4 +1,31 @@
 {
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "sections": {
+      "appearance": "Appearance",
+      "sessions": "Sessions",
+      "danger": "Delete account"
+    },
+    "theme": "Theme",
+    "language": "Language",
+    "sessionsDescription": "Devices that are signed in to your account.",
+    "loading": "Loading…",
+    "sessionsFailed": "Could not load the sessions.",
+    "currentSession": "This device",
+    "unknownDevice": "Unknown device",
+    "revoke": "Sign out",
+    "revokeAll": "Sign out of all other devices",
+    "revokeAllConfirm": "Every device except this one will be signed out.",
+    "cancel": "Cancel",
+    "actionFailed": "Something went wrong. Try again.",
+    "deleteTitle": "Delete account",
+    "deleteDescription": "The account stops working right away and is deleted for good in 30 days, with its chats, files and databases. Until then you can restore it.",
+    "deleteGuestWarning": "This is a guest account: if you sign out or clear the browser data, you will not be able to restore it.",
+    "deleteButton": "Delete account",
+    "deleteConfirm": "Yes, delete",
+    "deleting": "Deleting…"
+  },
   "accountRestore": {
     "title": "This account is being deleted",
     "description": "It will be removed for good on {date}. Restore it to keep your chats, files and databases.",
@@ -59,6 +86,7 @@
     "scheduleRecurring": "Recurring"
   },
   "sidebarFooter": {
+    "settings": "Settings",
     "linkAccount": "Link account",
     "guest": "Guest",
     "logout": "Log out",

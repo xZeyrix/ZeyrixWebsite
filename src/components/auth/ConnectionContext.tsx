@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { shouldReopenSettings } from "@/src/components/settings/reopen";
 
 type ConnectionState = "connecting" | "ready" | "unreachable";
 type Access = "loading" | "granted" | "disabled";
@@ -18,6 +19,8 @@ interface ConnectionContextValue {
   // When the account that waits for deletion is removed for good.
   deletionDate: string | null;
   setDeletionDate: (s: string | null) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (s: boolean) => void;
   // The dialog that links Telegram or Google to a guest account.
   linkOpen: boolean;
   auth: AuthState;
@@ -43,6 +46,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [anonymous, setAnonymous] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [deletionDate, setDeletionDate] = useState<string | null>(null);
+  // Comes back open after a change of the language, which builds the provider anew.
+  const [settingsOpen, setSettingsOpen] = useState(shouldReopenSettings);
 
   function retryAuth() {
     setAuth("checking");
@@ -60,6 +65,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         anonymous,
         deletionDate,
         setDeletionDate,
+        settingsOpen,
+        setSettingsOpen,
         linkOpen,
         auth,
         setState,
