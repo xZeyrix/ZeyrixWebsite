@@ -9,7 +9,7 @@ import MenuIcon from "@/src/icons/burger.svg";
 import CloseIcon from "@/src/icons/close.svg";
 import { localePath } from "@/src/lib/localePath";
 import { LanguageAccordion, LanguageButton } from "./LanguageMenu";
-import { clearMenuReopen, shouldReopenMenu } from "./menuReopen";
+import { clearMenuReopen, requestMenuReopen, shouldReopenMenu } from "./menuReopen";
 import { ThemeButton, ThemeSwitch } from "./ThemeToggle";
 import { useMenuLock } from "./useMenuLock";
 
@@ -132,7 +132,7 @@ export function Header() {
 
             <div className="flex w-full flex-col gap-3">
               <ThemeSwitch />
-              <LanguageAccordion />
+              <LanguageAccordion onPick={requestMenuReopen} />
             </div>
 
             <Link

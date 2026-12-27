@@ -9,7 +9,6 @@ import CheckIcon from "@/src/icons/check.svg";
 import ChevronIcon from "@/src/icons/arrowBasic.svg";
 import { routing } from "@/src/i18n/routing";
 import { switchLocalePath } from "@/src/lib/localePath";
-import { requestMenuReopen } from "./menuReopen";
 
 /** Each language in its own language: they are never translated. A new locale only needs a line here. */
 const LANGUAGE_NAMES: Record<string, string> = { en: "English", ru: "Русский", kk: "Қазақша" };
@@ -126,8 +125,11 @@ export function LanguageButton() {
   );
 }
 
-/** Mobile menu: a wide row that unfolds into the list of languages. */
-export function LanguageAccordion() {
+/**
+ * Mobile menu (and settings): a wide row that unfolds into the list of languages.
+ * `onPick` runs when another language is chosen, before the page is swapped.
+ */
+export function LanguageAccordion({ onPick }: { onPick: () => void }) {
   const t = useTranslations("menu");
   const languages = useLanguages();
   const [open, setOpen] = useState(false);
@@ -163,7 +165,7 @@ export function LanguageAccordion() {
                 key={language.code}
                 {...language}
                 onSelect={() => {
-                  if (!language.current) requestMenuReopen();
+                  if (!language.current) onPick();
                 }}
                 className={`flex items-center justify-between rounded-md px-3 py-3 text-body transition-colors active:bg-elevated ${
                   language.current ? "text-foreground" : "text-foreground-secondary"
