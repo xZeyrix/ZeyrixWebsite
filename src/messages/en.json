@@ -1,5 +1,7 @@
 {
   "accountLink": {
+    "blocked": "This account is blocked.",
+    "pendingDeletion": "This account is being deleted. Sign in to it to restore it.",
     "title": "Link an account",
     "description": "Your chats, files and databases stay. A linked account gets more credits, code execution, HTTP requests and scheduled tasks.",
     "google": "Link Google",
@@ -1036,6 +1038,8 @@
     "freeLong": "The free plan is switched off at the moment. You can use the agent with a paid plan or an invite."
   },
   "login": {
+    "accountBlocked": "This account is blocked.",
+    "tooManyAccounts": "Too many new accounts from here. Try again later.",
     "mainHeader": "Turn ideas into results",
     "subHeader": "Connect with your agent to create, explore, and launch projects in one workspace.",
     "tag1": "Quick start",

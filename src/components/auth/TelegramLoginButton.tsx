@@ -9,6 +9,8 @@ import { getClientTimezone } from "@/src/lib/timezone";
 import { AUTH_BUTTON_CLASS } from "./authButton";
 import { useTurnstileReady, type TurnstileController } from "./Turnstile";
 import { useBackFromRedirect } from "@/src/hooks/useBackFromRedirect";
+import { getDeviceId } from "@/src/lib/deviceId";
+import { signInErrorKey } from "@/src/lib/signInError";
 
 declare global {
   interface Window {
@@ -117,10 +119,11 @@ export default function TelegramLoginButton({
 
     try {
       const turnstileToken = await turnstile.take();
+      const deviceId = getDeviceId();
       const res = await apiFetch("/api/auth/telegram", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(deviceId ? { "X-Device-Id": deviceId } : {}) },
         body: JSON.stringify({
           ...user,
           locale,
@@ -132,7 +135,8 @@ export default function TelegramLoginButton({
       if (res.ok) {
         onSuccess?.();
       } else {
-        const msg = t("authFailed", { name: "Telegram" });
+        const key = await signInErrorKey(res);
+        const msg = key ? t(key) : t("authFailed", { name: "Telegram" });
         setError(msg);
         onError?.(msg);
       }

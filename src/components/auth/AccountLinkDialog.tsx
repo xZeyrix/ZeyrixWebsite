@@ -51,7 +51,12 @@ export default function AccountLinkDialog() {
         // Everything on the page was loaded for the guest.
         window.location.reload();
       } else {
-        setError(body?.code === "ACCOUNT_BUSY" ? t("busy") : t("failed"));
+        const known: Record<string, "busy" | "blocked" | "pendingDeletion"> = {
+          ACCOUNT_BUSY: "busy",
+          ACCOUNT_BLOCKED: "blocked",
+          ACCOUNT_PENDING_DELETION: "pendingDeletion",
+        };
+        setError(t(known[body?.code] ?? "failed"));
         setBusy(false);
       }
     } catch {

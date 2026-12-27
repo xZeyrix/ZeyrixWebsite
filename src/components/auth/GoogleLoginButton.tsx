@@ -7,6 +7,7 @@ import { finishGoogleAuth, startGoogleAuth, takeGoogleResult } from "@/src/lib/g
 import { AUTH_BUTTON_CLASS } from "./authButton";
 import { useTurnstileReady, type TurnstileController } from "./Turnstile";
 import { useBackFromRedirect } from "@/src/hooks/useBackFromRedirect";
+import { signInErrorKey } from "@/src/lib/signInError";
 
 interface GoogleLoginButtonProps {
   turnstile: TurnstileController;
@@ -51,8 +52,13 @@ export default function GoogleLoginButton({ turnstile, link = false, label, onSu
     if (!result) return;
     setLoading(true);
     try {
-      if ((await finishGoogleAuth(result)).ok) onSuccess?.();
-      else setError(t("authFailed", { name: "Google" }));
+      const res = await finishGoogleAuth(result);
+      if (res.ok) {
+        onSuccess?.();
+      } else {
+        const key = await signInErrorKey(res);
+        setError(key ? t(key) : t("authFailed", { name: "Google" }));
+      }
     } catch {
       setError(t("networkError"));
     }

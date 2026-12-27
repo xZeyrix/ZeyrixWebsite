@@ -1,5 +1,6 @@
 import { apiFetch } from "@/src/lib/api";
 import { getClientTimezone } from "@/src/lib/timezone";
+import { getDeviceId } from "@/src/lib/deviceId";
 
 // Google sends the browser to one fixed address (/auth/google/), so where the user came from and what Google answered
 // are kept in the session storage of the tab.
@@ -65,10 +66,12 @@ export function takeGoogleResult(link: boolean): GoogleResult | null {
 }
 
 export function finishGoogleAuth(result: GoogleResult) {
+  const deviceId = getDeviceId();
   return apiFetch("/api/auth/google/callback", {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    // The device is sent since a new account may be opened here: the backend limits how many one may open.
+    headers: { "Content-Type": "application/json", ...(deviceId ? { "X-Device-Id": deviceId } : {}) },
     body: JSON.stringify(result),
   });
 }
