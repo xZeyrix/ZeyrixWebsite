@@ -239,6 +239,8 @@ function adaptText(text: string, status: string, t: Translate): [string, string 
         return t("serviceOverloaded");
       } else if (errorCode === "AGENT_CONFLICT") {
         return t("agentConflict");
+      } else if (errorCode === "SERVER_RESTARTED") {
+        return t("serverRestarted");
       } else {
         return t("unknownError", {
           "errorCode": errorCode,
