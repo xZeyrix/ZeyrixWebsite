@@ -1252,6 +1252,18 @@
       "description": "Less critical changes are approved automatically, the most dangerous ones only by you."
     }
   },
+  "liveMode": {
+    "title": "Call mode",
+    "lockedInCall": "The mode can't be changed during a call",
+    "agent": {
+      "name": "Agent",
+      "description": "Chloe can search and perform actions."
+    },
+    "talk": {
+      "name": "Talk",
+      "description": "Conversation only, without search or actions."
+    }
+  },
   "workMode": {
     "title": "Work mode",
     "lockedInCall": "The mode can't be changed during a call",

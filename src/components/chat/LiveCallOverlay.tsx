@@ -10,6 +10,8 @@ import CloseIcon from "@/src/icons/close.svg";
 import PhoneIcon from "@/src/icons/phone.svg";
 import { ModeSelector } from "./ModeSelector";
 import { WorkModeSelector } from "./WorkModeSelector";
+import { LiveModeSwitch } from "./LiveModeSwitch";
+import { useLiveMode } from "@/src/hooks/useLiveMode";
 import { VoiceWaves } from "./VoiceWaves";
 
 const MOBILE_QUERY = "(max-width: 639px)";
@@ -78,6 +80,7 @@ export function LiveCallOverlay({
   });
   const listRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+  const liveMode = useLiveMode();
   /** The chat for a new-chat call is being created; the call has not started yet. */
   const [preparing, setPreparing] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -241,7 +244,10 @@ export function LiveCallOverlay({
                 </div>
               </div>
               <div className="relative sm:static flex items-center gap-1 shrink-0">
-                <ModeSelector placement="bottom-right" locked={locked} compact />
+                {/* Nothing to approve when Chloe only talks */}
+                {liveMode === "agent" && (
+                  <ModeSelector placement="bottom-right" locked={locked} compact />
+                )}
                 <WorkModeSelector placement="bottom-right" locked={locked} compact />
                 <button
                   type="button"
@@ -256,7 +262,9 @@ export function LiveCallOverlay({
             </div>
 
             {/* Body */}
-            <div className="px-5 pt-6 pb-4 flex flex-col items-center gap-5 min-h-0 flex-1">
+            <div className="px-5 pt-4 pb-4 flex flex-col items-center gap-5 min-h-0 flex-1">
+              <LiveModeSwitch locked={locked} />
+
               {/* Orb: glows while the call is on, sends waves while Chloe talks */}
               <div className="relative size-28 shrink-0 flex items-center justify-center">
                 <VoiceWaves getLevel={getAgentLevel} spread={0.7} pulse={0.14}>
