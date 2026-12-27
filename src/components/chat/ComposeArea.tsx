@@ -15,14 +15,15 @@ import { useConnection } from "../auth/ConnectionContext";
 import { usePathname } from "next/navigation";
 import { useFileUpload } from "@/src/hooks/useFileUpload";
 import { AttachmentCard } from "./Attachment";
+import { ModeSelector } from "./ModeSelector";
+import { WorkModeSelector } from "./WorkModeSelector";
 import { mapAttachments, Attachment } from "@/src/types/chat";
 import { useVoiceRecorder } from "@/src/hooks/useVoiceRecorder";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useChatDraft } from "@/src/hooks/useChatDraftStore";
-import { AccessInfoModalStatus, AccessInfoModal } from "../modals/accessInfo";
+import { AccessInfoModalStatus } from "../modals/accessInfo";
 import { notifyChatRouteChanged } from "@/src/hooks/useChatRoute";
-import { LiveCallOverlay } from "./LiveCallOverlay";
 
 type ComposeAreaProps = {
   chatId?: string;
@@ -49,6 +50,8 @@ type ComposeAreaProps = {
   setShouldScroll: Dispatch<SetStateAction<boolean>>;
   openContactModal: () => void;
   setModalState: Dispatch<SetStateAction<AccessInfoModalStatus | null>>;
+  /** Opens the voice call overlay; it is rendered by the chat page, not here. */
+  onOpenLiveCall: () => void;
 };
 
 export function ComposeArea({
@@ -66,6 +69,7 @@ export function ComposeArea({
   setShouldScroll,
   openContactModal,
   setModalState,
+  onOpenLiveCall,
 }: ComposeAreaProps) {
   const t = useTranslations("composeArea");
 
@@ -74,7 +78,6 @@ export function ComposeArea({
     state === "ready" && !failedToLoad && access === "granted" && !creatingChat;
   const pathname = usePathname();
   const [composeError, setComposeError] = useState<"chat-not-created" | "forbidden" | null>(null);
-  const [liveCallOpen, setLiveCallOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -282,6 +285,7 @@ export function ComposeArea({
 
         <textarea
           autoFocus={isNewChat}
+          data-compose-textarea
           ref={textareaRef}
           value={message}
           onChange={handleChange}
@@ -306,18 +310,21 @@ export function ComposeArea({
         />
 
         <div className="w-full h-fit flex justify-between gap-5">
-          <button
-            className={`
-              size-8 flex items-center justify-center rounded-lg
-              ${canInteract && access === "granted" && "hover:bg-elevated"}
-              ${isRecording && "hidden"}
-              ${canInteract && !isRecording && access === "granted" && "cursor-pointer"}
-            `}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={!canInteract || sending || isRecording}
-          >
-            <PlusIcon className={`${canInteract ? "text-foreground" : "text-foreground-muted/90"} size-4`} />
-          </button>
+          <div className={`relative sm:static flex items-center gap-1 ${isRecording ? "hidden" : ""}`}>
+            <button
+              className={`
+                size-8 flex items-center justify-center rounded-lg
+                ${canInteract && access === "granted" && "hover:bg-elevated"}
+                ${canInteract && !isRecording && access === "granted" && "cursor-pointer"}
+              `}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!canInteract || sending || isRecording}
+            >
+              <PlusIcon className={`${canInteract ? "text-foreground" : "text-foreground-muted/90"} size-4`} />
+            </button>
+            <ModeSelector placement="top-left" labelClassName="max-[359px]:hidden" />
+            <WorkModeSelector placement="top-left" labelClassName="max-sm:hidden" />
+          </div>
 
           <div
             className={`
@@ -348,7 +355,7 @@ export function ComposeArea({
                   `}
                   disabled={!canInteract}
                   onClick={() => {
-                    isRecording && stopRecording(true);
+                    if (isRecording) stopRecording(true);
                   }}
                 >
                   <CloseIcon className="text-foreground-secondary size-3.5" />
@@ -360,10 +367,10 @@ export function ComposeArea({
                     bg-primary cursor-pointer hover:bg-primary-hover transition-colors
                   `}
                   onClick={() => {
-                    isRecording && stopRecording(false);
+                    if (isRecording) stopRecording(false);
                   }}
                 >
-                  <CheckIcon className="size-3 text-background" />
+                  <CheckIcon className="size-3 text-on-primary" />
                 </button>
               </>
             ) : (
@@ -394,9 +401,9 @@ export function ComposeArea({
                     `}
                     onClick={handleSend}
                   >
-                    <SendIcon className="size-3 text-primary-surface" />
+                    <SendIcon className="size-3 text-on-primary" />
                   </button>
-                ) : !sending && !isToolRequestPending && !creatingChat && !canSend && chatId && !isNewChat ? (
+                ) : !sending && !isToolRequestPending && !creatingChat && !canSend ? (
                   <button
                     type="button"
                     disabled={!canInteract || access !== "granted"}
@@ -406,13 +413,13 @@ export function ComposeArea({
                       ${canInteract && access === "granted" ? "bg-primary cursor-pointer hover:bg-primary-hover transition-colors" : "bg-primary/50"}
                     `}
                     onClick={() => {
-                      if (canInteract && access === "granted" && chatId) {
-                        setLiveCallOpen(true);
+                      if (canInteract && access === "granted") {
+                        onOpenLiveCall();
                       }
                     }}
                     aria-label="Live voice call"
                   >
-                    <WaveformIcon className="size-5 text-primary-surface" />
+                    <WaveformIcon className="size-5 text-on-primary" />
                   </button>
                 ) : creatingChat || stopping ? (
                   <button
@@ -421,7 +428,7 @@ export function ComposeArea({
                     aria-label={stopping ? "Stopping" : "Creating chat"}
                     className="size-8 rounded-lg flex items-center justify-center bg-primary/50"
                   >
-                    <span className="size-4 animate-spin rounded-full border-2 border-primary-surface/40 border-t-primary-surface" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-on-primary/40 border-t-on-primary" />
                   </button>
                 ) : sending || isToolRequestPending ? (
                   <button
@@ -430,7 +437,7 @@ export function ComposeArea({
                     onClick={stopGeneration}
                     aria-label="Stop generation"
                   >
-                    <StopIcon className="size-4 text-primary-surface" />
+                    <StopIcon className="size-4 text-on-primary" />
                   </button>
                 ) : null}
               </>
@@ -469,13 +476,6 @@ export function ComposeArea({
         <p className="hidden sm:inline">{t("warningCaption")}</p>
       </div>
 
-      {chatId && !isNewChat && (
-        <LiveCallOverlay
-          open={liveCallOpen}
-          onClose={() => setLiveCallOpen(false)}
-          chatId={chatId}
-        />
-      )}
     </div>
   );
 }

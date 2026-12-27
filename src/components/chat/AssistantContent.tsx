@@ -144,7 +144,7 @@ export function AssistantContent({
   if (visibleSegments.length === 0 && visibleLeftover.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2 min-w-0">
+    <div className="flex flex-col gap-2 min-w-0" data-answer>
       {visibleSegments.map((seg, index) => {
         if (seg.type === "text") {
           return (

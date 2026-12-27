@@ -1,4 +1,54 @@
 {
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "sections": {
+      "appearance": "Appearance",
+      "sessions": "Sessions",
+      "danger": "Delete account"
+    },
+    "theme": "Theme",
+    "language": "Language",
+    "sessionsDescription": "Devices that are signed in to your account.",
+    "loading": "Loading…",
+    "sessionsFailed": "Could not load the sessions.",
+    "currentSession": "This device",
+    "unknownDevice": "Unknown device",
+    "revoke": "Sign out",
+    "revokeAll": "Sign out of all other devices",
+    "revokeAllConfirm": "Every device except this one will be signed out.",
+    "cancel": "Cancel",
+    "actionFailed": "Something went wrong. Try again.",
+    "deleteTitle": "Delete account",
+    "deleteDescription": "The account stops working right away and is deleted for good in 30 days, with its chats, files and databases. Until then you can restore it.",
+    "deleteGuestWarning": "This is a guest account: if you sign out or clear the browser data, you will not be able to restore it.",
+    "deleteButton": "Delete account",
+    "deleteConfirm": "Yes, delete",
+    "deleting": "Deleting…"
+  },
+  "accountRestore": {
+    "title": "This account is being deleted",
+    "description": "It will be removed for good on {date}. Restore it to keep your chats, files and databases.",
+    "guestWarning": "This is a guest account: if you sign out, you will not be able to restore it.",
+    "restore": "Restore account",
+    "signOut": "Sign out",
+    "failed": "Could not restore the account. Try again."
+  },
+  "accountLink": {
+    "blocked": "This account is blocked.",
+    "pendingDeletion": "This account is being deleted. Sign in to it to restore it.",
+    "title": "Link an account",
+    "description": "Your chats, files and databases stay. A linked account gets more credits, code execution, HTTP requests and scheduled tasks.",
+    "google": "Link Google",
+    "telegram": "Link Telegram",
+    "existsTitle": "This account is already in use",
+    "existsDescription": "Move the chats, files and databases of this guest session into that account? The guest account will be closed. This cannot be undone.",
+    "merge": "Move and sign in",
+    "working": "Moving…",
+    "cancel": "Cancel",
+    "failed": "Could not link the account. Try again.",
+    "busy": "An answer is still being written. Wait for it to finish and try again."
+  },
   "notFoundMain": {
     "title": "Page not found",
     "description": "We are very sorry, but we could not find this page.",
@@ -18,7 +68,8 @@
     "deleteModalTextTask": "The selected task will be permanently deleted without the possibility of recovery."
   },
   "sidebarHeader": {
-    "newChat": "New chat"
+    "newChat": "New chat",
+    "databases": "Databases"
   },
   "sidebarChats": {
     "failedChats": "Failed to get the chats.",
@@ -32,14 +83,15 @@
     "emptyChats": "No chats yet.",
     "emptyTasks": "No scheduled tasks yet.",
     "scheduleOnce": "Once",
-    "scheduleRecurring": "Recurring",
-    "nextRun": "Next: {time}",
-    "runningNow": "Running…"
+    "scheduleRecurring": "Recurring"
   },
   "sidebarFooter": {
+    "settings": "Settings",
+    "linkAccount": "Link account",
     "guest": "Guest",
     "logout": "Log out",
-    "loggingOut": "Logging out…"
+    "loggingOut": "Logging out…",
+    "plans": "Plans"
   },
   "composeArea": {
     "connectingPlaceholder": "Connecting...",
@@ -55,9 +107,16 @@
     "serverTranscribeError": "Speech transcription failed due to a server connection error. Please try again.",
     "chatNotCreatedError": "We couldn't create the chat. Please check your internet connection and try again.",
     "accessForbiddenError": "Your access has expired, so the request cannot be completed.",
-    "accessDisabled": "No access"
+    "accessDisabled": "Credits used up"
   },
   "toolApproval": {
+    "position": "Action {current} of {total}",
+    "previous": "Previous action",
+    "next": "Next action",
+    "choiceNone": "no decision yet",
+    "choiceConfirm": "will be executed",
+    "choiceReject": "will be declined",
+    "submitAll": "Send decisions ({decided}/{total})",
     "title": "Confirmation required",
     "cancelled": "Cancelled",
     "expired": "Expired",
@@ -73,7 +132,60 @@
     "feedbackHint": "Tell the agent what to change",
     "feedbackPlaceholder": "e.g. Use a different table…",
     "sendFeedback": "Send feedback",
-    "cancelFeedback": "Cancel"
+    "cancelFeedback": "Cancel",
+    "affectedRows": "Rows affected: {rows}",
+    "risk_low": "Low risk",
+    "risk_medium": "Medium risk",
+    "risk_high": "High risk",
+    "risk_critical": "Critical risk",
+    "tool_web_search_title": "Web search",
+    "tool_web_search_description": "The agent will send a search query to external services. The query text may leave your workspace.",
+    "tool_fetch_webpage_title": "Webpage fetch",
+    "tool_fetch_webpage_description": "The agent will open the specified webpage and read its content.",
+    "tool_get_all_tables_title": "List of tables",
+    "tool_get_all_tables_description": "The agent will get the names of all available database tables. No data will change.",
+    "tool_get_table_structure_title": "Table structure",
+    "tool_get_table_structure_description": "The agent will read the table structure: column names and types. No data will change.",
+    "tool_select_title": "Database query",
+    "tool_select_description": "The agent will read data from a table. No data will change.",
+    "tool_insert_title": "Data insertion",
+    "tool_insert_description": "New rows will be added to the table.",
+    "tool_update_title": "Data update",
+    "tool_update_description": "Existing rows in the table will be modified.",
+    "tool_delete_title": "Data deletion",
+    "tool_delete_description": "Rows will be deleted from the table.",
+    "tool_create_database_title": "Database creation",
+    "tool_create_database_description": "A new database will be created.",
+    "tool_drop_database_title": "Database deletion",
+    "tool_drop_database_description": "The database will be deleted along with all its tables and data.",
+    "tool_create_table_title": "Table creation",
+    "tool_create_table_description": "A new table will be created in the database.",
+    "tool_drop_table_title": "Table deletion",
+    "tool_drop_table_description": "The table will be deleted along with all its data.",
+    "tool_alter_table_title": "Table alteration",
+    "tool_alter_table_description": "The table structure will be changed. This may affect data that is already stored.",
+    "tool_generate_image_title": "Image generation",
+    "tool_generate_image_description": "The agent will generate an image from a description and save it in the chat.",
+    "tool_generate_docx_title": "Document generation",
+    "tool_generate_docx_description": "The agent will create a Word document and save it in the chat.",
+    "tool_generate_excel_title": "Spreadsheet generation",
+    "tool_generate_excel_description": "The agent will create an Excel file and save it in the chat.",
+    "tool_send_private_alert_title": "Private alert",
+    "tool_send_private_alert_description": "A notification will be sent to you.",
+    "tool_send_global_alert_title": "Global alert",
+    "tool_send_global_alert_description": "A notification will be sent to all recipients.",
+    "tool_run_once_task_title": "One-time task",
+    "tool_run_once_task_description": "A task will be scheduled to run once at the specified time.",
+    "tool_run_recurring_task_title": "Recurring task",
+    "tool_run_recurring_task_description": "A task will be created that runs regularly on a schedule.",
+    "tool_execute_code_title": "Code execution",
+    "tool_execute_code_description": "The agent will run code. Running it may have side effects.",
+    "tool_get_files_by_id_title": "File reading",
+    "tool_get_files_by_id_description": "The agent will read the content of the selected files.",
+    "tool_http_client_title": "HTTP request",
+    "tool_http_client_description": "The agent will send a request to an external server. The request may change data on that server.",
+    "tool_get_tools_title": "Tool loading",
+    "tool_get_tools_description": "Additional tools will be made available to the agent."
   },
   "message": {
     "today": "Today",
@@ -139,6 +251,42 @@
     "delete_denied": "You denied the delete operation",
     "delete_forbidden": "The delete operation was blocked",
     "delete_cancelled": "Database deletion was cancelled",
+    "get_all_tables_in_progress": "Getting the list of tables...",
+    "get_all_tables_done": "Retrieved the list of tables",
+    "get_all_tables_error": "Failed to get the list of tables",
+    "get_all_tables_denied": "You denied access to the list of tables",
+    "get_all_tables_forbidden": "Access to the list of tables was blocked",
+    "get_all_tables_cancelled": "Listing tables was cancelled",
+    "create_database_in_progress": "Creating the database...",
+    "create_database_done": "Database created",
+    "create_database_error": "Failed to create the database",
+    "create_database_denied": "You denied database creation",
+    "create_database_forbidden": "Database creation was blocked",
+    "create_database_cancelled": "Database creation was cancelled",
+    "drop_database_in_progress": "Dropping the database...",
+    "drop_database_done": "Database dropped",
+    "drop_database_error": "Failed to drop the database",
+    "drop_database_denied": "You denied dropping the database",
+    "drop_database_forbidden": "Dropping the database was blocked",
+    "drop_database_cancelled": "Dropping the database was cancelled",
+    "create_table_in_progress": "Creating table {table}...",
+    "create_table_done": "Created table {table}",
+    "create_table_error": "Failed to create table {table}",
+    "create_table_denied": "You denied table creation",
+    "create_table_forbidden": "Table creation was blocked",
+    "create_table_cancelled": "Table creation was cancelled",
+    "drop_table_in_progress": "Dropping table {table}...",
+    "drop_table_done": "Dropped table {table}",
+    "drop_table_error": "Failed to drop table {table}",
+    "drop_table_denied": "You denied dropping the table",
+    "drop_table_forbidden": "Dropping the table was blocked",
+    "drop_table_cancelled": "Dropping the table was cancelled",
+    "alter_table_in_progress": "Altering table {table}...",
+    "alter_table_done": "Altered table {table}",
+    "alter_table_error": "Failed to alter table {table}",
+    "alter_table_denied": "You denied altering the table",
+    "alter_table_forbidden": "Altering the table was blocked",
+    "alter_table_cancelled": "Altering the table was cancelled",
     "web_search_in_progress": "Searching the web...",
     "web_search_done": "Web search completed successfully",
     "web_search_error": "Web search failed",
@@ -216,7 +364,36 @@
     "get_tools_error": "Failed to retrieve additional tools",
     "get_tools_denied": "You denied access to additional tools",
     "get_tools_forbidden": "Access to additional tools was blocked",
-    "get_tools_cancelled": "Retrieving additional tools was cancelled"
+    "get_tools_cancelled": "Retrieving additional tools was cancelled",
+    "steps": "{count, plural, one {# step} other {# steps}}",
+    "startedAt": "Started {time}",
+    "retracted": "Draft answer withdrawn after a check",
+    "group_template": "{name}: performed {count} times",
+    "group_failed": "{failed} failed",
+    "group_name_get_table_structure": "Database structure inspection",
+    "group_name_select": "Database query",
+    "group_name_insert": "Data insertion",
+    "group_name_update": "Data update",
+    "group_name_delete": "Data deletion",
+    "group_name_get_all_tables": "Listing tables",
+    "group_name_create_database": "Database creation",
+    "group_name_drop_database": "Database deletion",
+    "group_name_create_table": "Table creation",
+    "group_name_drop_table": "Table deletion",
+    "group_name_alter_table": "Table alteration",
+    "group_name_web_search": "Web search",
+    "group_name_fetch_webpage": "Webpage fetch",
+    "group_name_generate_image": "Image generation",
+    "group_name_generate_docx": "Document generation",
+    "group_name_generate_excel": "Spreadsheet generation",
+    "group_name_send_private_alert": "Private alert",
+    "group_name_send_global_alert": "Global alert",
+    "group_name_run_once_task": "One-time task scheduling",
+    "group_name_run_recurring_task": "Recurring task scheduling",
+    "group_name_execute_code": "Code execution",
+    "group_name_get_files_by_id": "File reading",
+    "group_name_http_client": "HTTP request",
+    "group_name_get_tools": "Tool loading"
   },
   "stepOverlay": {
     "emptyStep": "It is empty now.",
@@ -247,7 +424,10 @@
     "failedGenerationNotice": "The agent attempted an action that was rejected by the AI provider.",
     "attemptedTool": "Attempted tool",
     "attemptedParams": "Attempted parameters",
-    "unknownTool": "Unknown tool"
+    "unknownTool": "Unknown tool",
+    "statusLabel": "Status",
+    "arguments": "Arguments",
+    "cancelled": "Cancelled"
   },
   "userMessage": {
     "notSent": "Not sent",
@@ -255,60 +435,215 @@
     "tryAgain": "Try again"
   },
   "systemMessages": {
+    "serverRestarted": "### The server was restarted\n\nThe answer was interrupted. Send the message again.",
     "clientDisconnected": "### Generation stopped\n\nYou stopped the agent before it finished. Some steps may already have completed.",
     "unknownError": "### Request failed\n\nUnfortunately, the request could not be completed due to an unexpected error.\n\n- **Error code:** `{errorCode}`\n- **Status code:** `{statusCode}`\n- **Request ID:** `{requestId}`\n\nPlease [report this issue]({url}) to our support team. The error details will be included automatically.",
     "unknownErrorReportSubject": "Unknown error",
     "unknownErrorReportBody": "Hello,\n\nI encountered an unexpected error.\n\nAdditional information:\n[optional - you can add details here]\n\n--- Automatically generated error details ---\nError code: {errorCode}\nStatus code: {statusCode}\nRequest ID: {requestId}\n--- End of automatically generated error details ---\n\nThank you.",
-    "stoppedByUser": "### Generation stopped\n\nYou stopped the agent before it finished. Some steps may already have completed."
+    "stoppedByUser": "### Generation stopped\n\nYou stopped the agent before it finished. Some steps may already have completed.",
+    "noAvailableModel": "### No suitable model right now\n\nNo AI model can take your request at the moment: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes.",
+    "creditsExhausted": "### Credits used up\n\nYou have used all credits of your plan for this period.",
+    "rateLimit": "### Too many requests\n\nYou have reached the limit. Wait a little and try again.",
+    "signInRequired": "### Sign in to continue\n\nGuest access is very busy right now. Sign in to keep going.",
+    "serviceOverloaded": "### The service is busy\n\nTry again in a minute.",
+    "agentConflict": "### The agent is still working\n\nWait for your running task to finish, then send the message again.",
+    "guestAccessDisabled": "Guest access is switched off. Link an account to continue.",
+    "freeTierDisabled": "The free plan is not available at the moment."
   },
   "menu": {
     "home": "Home",
-    "services": "Services",
-    "cases": "Case Studies",
-    "about": "About",
-    "contact": "Contact",
-    "zeyrixai": "ZeyrixAI",
-    "settings": "Settings",
-    "selectLanguage": "Select Language",
-    "CTA": "Discuss Your Project"
+    "plans": "Plans",
+    "openAgent": "Open ZeyrixAI",
+    "navLabel": "Main navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "selectLanguage": "Select language",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme",
+    "lightTheme": "Light theme"
   },
   "footer": {
-    "slogan": "Code. Intelligence. Impact.",
-    "pages": "Pages links",
-    "contacts": "Our contacts",
-    "socialMedia": "Our social media",
+    "slogan": "An AI agent for your databases.",
+    "product": "Product",
+    "plans": "Plans",
+    "agent": "ZeyrixAI",
+    "legal": "Legal",
     "privacyPolicy": "Privacy policy",
     "termsOfUse": "Terms of use",
-    "allRightsReserved": "All rights reserved",
-    "webChat": "Web chat",
-    "telegramChat": "Telegram chat",
-    "callUs": "Call us",
-    "contactByEmail": "Contact by email"
+    "contacts": "Contact",
+    "allRightsReserved": "All rights reserved"
+  },
+  "cookieBanner": {
+    "label": "Cookie notice",
+    "text": "We use only essential cookies that keep the site working: signing in, security and interface settings. No advertising or tracking.",
+    "link": "How we use cookies",
+    "accept": "Got it"
   },
   "home": {
-    "heroOverline": "/ AI-POWERED SOFTWARE DEVELOPMENT",
-    "heroTitle": "ai software, built for real business.",
-    "heroDescription": "We create modern systems powered by artificial intelligence.",
-    "startProject": "Start a Project",
-    "viewServices": "View Services →",
-    "ctaTitle": "Start Building With AI",
-    "ctaDescription": "Explore how our AI tools and solutions can fit into your workflow. Get in touch to discuss integration, use cases, or a custom implementation for your product.",
-    "processOverline": "/ PROCESS",
-    "processTitle": "How It Works",
-    "firstStepTitle": "Consultation",
-    "firstStepText": "We discuss your project and define the best AI setup for your needs.",
-    "secondStepTitle": "Setup",
-    "secondStepText": "After a 50% upfront payment, we start building your AI system.",
-    "thirdStepTitle": "Development & Launch",
-    "thirdStepText": "We configure and deploy your project. You receive updates throughout the process.",
-    "fourthStepTitle": "Delivery & Support",
-    "fourthStepText": "After final payment, your system goes live. We stay available for ongoing support whenever you need it.",
-    "servicesOverline": "/ WHAT WE DO",
-    "servicesTitle": "What You Can Do With Us",
-    "servicesButton": "See All Services →",
-    "worksOverline": "/ OUR WORKS",
-    "worksTitle": "What We’ve Built",
-    "worksButton": "See More Projects →"
+    "metaTitle": "Zeyrix — an AI agent for your databases",
+    "metaDescription": "ZeyrixAI connects to your PostgreSQL or MySQL database, answers questions, changes data and runs routine tasks. Risky actions wait for your approval.",
+    "hero": {
+      "overline": "AI agent for your databases",
+      "title": "Talk to your data",
+      "description": "ZeyrixAI connects to your PostgreSQL or MySQL database, answers questions, changes data and runs routine tasks. Risky actions wait for your approval, and every action is logged.",
+      "primary": "Open ZeyrixAI",
+      "secondary": "See plans"
+    },
+    "features": {
+      "overline": "What it does",
+      "title": "A database assistant you stay in charge of",
+      "items": {
+        "ask": {
+          "title": "Ask in plain language",
+          "text": "Describe what you need: find rows, build a report, fix a value. The agent reads the schema and writes the queries for you."
+        },
+        "control": {
+          "title": "You approve the risky parts",
+          "text": "Updates and deletes stop and wait for your approval. Every action is saved in an audit log, and changes can be undone where the table allows it."
+        },
+        "databases": {
+          "title": "Your database or a managed one",
+          "text": "Connect your own PostgreSQL or MySQL database, or let the agent create a managed PostgreSQL database for you on a paid plan."
+        },
+        "automation": {
+          "title": "Tasks on a schedule, and voice",
+          "text": "Ask the agent to repeat a job on a schedule, or talk to it in a live voice call."
+        }
+      }
+    },
+    "steps": {
+      "overline": "How it works",
+      "title": "From question to result in three steps",
+      "items": {
+        "connect": {
+          "title": "Connect",
+          "text": "Add your database, or start with a managed one on a paid plan."
+        },
+        "ask": {
+          "title": "Ask",
+          "text": "Write or speak your request. The agent explores the schema and prepares the action."
+        },
+        "review": {
+          "title": "Review",
+          "text": "Approve changes, read the result and check the audit log."
+        }
+      }
+    },
+    "privacy": {
+      "overline": "Privacy",
+      "title": "Privacy that follows your plan",
+      "text": "How your requests are handled depends on the plan. The details are in the Privacy Policy.",
+      "points": {
+        "free": {
+          "title": "Free",
+          "text": "Personal data is replaced with labels before a model reads it."
+        },
+        "plus": {
+          "title": "Plus",
+          "text": "You can keep your requests out of model training."
+        },
+        "pro": {
+          "title": "Pro and Max",
+          "text": "Models that learn from requests are never used."
+        }
+      },
+      "link": "Read the Privacy Policy"
+    },
+    "plans": {
+      "overline": "Plans",
+      "title": "Start free, upgrade when you need more",
+      "text": "Every plan comes with credits that renew each period. Compare Free, Plus, Pro and Max.",
+      "button": "Compare plans"
+    },
+    "cta": {
+      "title": "Try ZeyrixAI",
+      "text": "Sign in and ask your first question.",
+      "button": "Open ZeyrixAI"
+    }
+  },
+  "plans": {
+    "metaTitle": "Plans — Zeyrix",
+    "metaDescription": "Compare the Free, Plus, Pro and Max plans of ZeyrixAI: credits, databases, tasks and how your data is handled.",
+    "overline": "Plans",
+    "title": "Plans and credits",
+    "subtitle": "Every plan has credits that renew each period. Higher plans bring more credits, more databases and stricter handling of your data.",
+    "compareTitle": "Compare plans",
+    "paymentUnavailable": "Online payment is not available yet: plans can't be bought on the site for now.",
+    "comingSoon": "Coming soon",
+    "currentBadge": "Current",
+    "yourPlan": "Your current plan",
+    "creditsEveryWeek": "credits every week",
+    "creditsEveryMonth": "credits every month",
+    "name": {
+      "free": "Free",
+      "plus": "Plus",
+      "pro": "Pro",
+      "max": "Max"
+    },
+    "tagline": {
+      "free": "Try the agent on your own data.",
+      "plus": "For regular personal use and a managed database of your own.",
+      "pro": "For heavier work and stricter privacy.",
+      "max": "The most credits, databases and capacity."
+    },
+    "feature": {
+      "managedDatabases": "{count, plural, one {# managed database} other {# managed databases}}",
+      "noManagedDatabases": "No managed databases",
+      "totalDatabases": "{count, plural, one {Up to # connected database} other {Up to # connected databases}}",
+      "parallelTasks": "{count, plural, one {# task running at a time} other {# tasks running at a time}}",
+      "rateLimitsStandard": "Standard request rate limits",
+      "rateLimitsHigher": "Request rate limits ×{multiplier}",
+      "premiumModels": "Premium models included",
+      "standardModels": "Standard models",
+      "personalDataHidden": "Personal data is replaced with labels before a model reads it",
+      "training": {
+        "may_train": "Models that learn from requests may be used",
+        "can_opt_out": "You can keep your requests out of model training",
+        "never": "Models that learn from requests are never used"
+      }
+    },
+    "current": {
+      "overline": "Your account",
+      "title": "{plan} plan",
+      "source": {
+        "free": "You are on the free plan.",
+        "invite": "Granted by invitation.",
+        "admin": "Administrator account.",
+        "payment": "Paid subscription."
+      },
+      "creditsLeft": "{left} of {granted} credits left",
+      "creditsRenew": "Credits renew on {date}",
+      "creditsMeter": "Credits left in this period",
+      "unlimited": "Credits don't limit administrator accounts.",
+      "activeUntil": "Active until {date}.",
+      "endsNoRenew": "Ends on {date} and will not renew.",
+      "anonymousNote": "This is an anonymous account, so it gets fewer credits than a signed-in one.",
+      "signInTitle": "See your plan and credits",
+      "signInText": "Sign in to see which plan you are on and how many credits are left.",
+      "signIn": "Sign in",
+      "loadFailedTitle": "Couldn't load your plan",
+      "loadFailedText": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "privacy": {
+      "overline": "Privacy",
+      "title": "Your data and model training",
+      "trainingAllowed": "Models that learn from requests may be used for your requests.",
+      "trainingNotUsed": "Models that learn from requests are not used for your requests.",
+      "personalDataHidden": "Personal data found in your requests is replaced with labels before a model reads it.",
+      "optOutLabel": "Keep my requests out of model training",
+      "optOutHint": "When on, only models that don't learn from requests are used for you.",
+      "saveFailed": "Couldn't save the choice. Try again.",
+      "choiceNeedsPlus": "On the Free plan the choice isn't available. The Plus plan lets you keep your requests out of model training.",
+      "choiceNotNeeded": "Your plan already excludes models that learn from requests, so there is nothing to switch.",
+      "loggingFallbackLabel": "Allow providers that keep logs as a last resort",
+      "loggingFallbackHint": "Applies only to sensitive data and only when no zero-retention model is left, so that the request does not fail. Such providers don't train on the data or sell it."
+    },
+    "loadFailed": "Couldn't load the plans. Check your connection and try again.",
+    "retry": "Try again",
+    "moreTitle": "Need more credits?",
+    "moreText": "Write to us and we'll send you a personal link with more credits.",
+    "contactUs": "Contact us"
   },
   "invite": {
     "failedToActivate": "Failed to activate the invitation. Please try again or contact the administrator.",
@@ -338,17 +673,19 @@
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: October 2026",
+    "lastUpdated": "Last updated: December 2026",
     "sections": {
       "Introduction": [
-        "This Privacy Policy explains how Zeyrix (\"Zeyrix,\" \"we,\" \"us,\" or \"our\") collects, uses, stores, and shares personal information when you visit our website, use our services, or interact with ZeyrixAI, our AI-powered demonstration agent.",
-        "Zeyrix is a developing software and technology project intended to provide software development services to individuals and businesses internationally. ZeyrixAI is a demonstration of our technical capabilities and is not intended to serve as a substitute for professional, legal, medical, financial, or other specialized advice.",
+        "This Privacy Policy explains how Zeyrix (\"Zeyrix,\" \"we,\" \"us,\" or \"our\") collects, uses, stores, and shares personal information when you visit our website or use ZeyrixAI, our AI agent for working with databases, including its plans and credits.",
+        "ZeyrixAI is a subscription service. It connects to databases that you add or that we create for you, and it answers requests, reads and changes data, and runs tasks on your behalf. It is not a substitute for professional, legal, medical, financial, or other specialized advice.",
         "This Privacy Policy applies to our website, ZeyrixAI, and any other services that link to or expressly incorporate this policy. Additional terms or privacy notices may apply to specific services or features.",
         "By using our services, you acknowledge that you have had the opportunity to read this Privacy Policy. Where applicable law requires consent for a particular processing activity, we will seek that consent separately. Nothing in this policy limits rights that cannot lawfully be waived.",
-        "Zeyrix is currently under development, and its infrastructure, integrations, and features may change before and after launch. We will update this Privacy Policy when material changes to our data processing practices require it."
+        "Zeyrix continues to be developed, and its infrastructure, providers, plans, and features may change. We will update this Privacy Policy when material changes to our data processing practices require it."
       ],
       "Information We Collect": [
-        "Telegram Account Information: When you authenticate through Telegram, we receive and store your Telegram user ID in its original form, along with any additional information made available through the authentication process that is necessary to establish or maintain your account. We do not represent that we receive or store your Telegram password.",
+        "Telegram Account Information: When you authenticate through Telegram, we receive and store your Telegram user ID in its original form, along with any additional information made available through the authentication process that is necessary to establish or maintain your account. We do not represent that we receive or store your Telegram password. We also store your Telegram user name, if you have one.",
+        "Google Account Information: When you sign in with Google, we receive and store the identifier of your Google account and its email address, which also serves as your user name. We do not receive or store your Google password.",
+        "Guest Accounts: Where signing in without Telegram or Google is offered, we create a guest account. It has no name or e-mail address, but its chats, files, databases, sessions and usage are stored like those of any other account. Access to it depends on the session kept in your browser.",
         "Account Preferences: We may store preferences associated with your account, including your preferred language and time zone. These preferences are used to personalize the service and provide an appropriate user experience.",
         "Session and Technical Information: We store technical information associated with user sessions, including IP addresses and user-agent strings. User-agent information may reveal details such as your browser, operating system, and device type. We may also process technical information generated by requests to our servers to maintain the service, diagnose errors, protect infrastructure, and investigate abuse.",
         "Conversations and Messages: When you interact with ZeyrixAI, we store chat records, messages, and associated conversation metadata in our database so that conversations can be maintained and relevant history can be made available to the agent. We do not intentionally record every conversation in full in our application-level backend logs; however, the actual conversation content is stored separately as part of the chat and message data.",
@@ -356,7 +693,11 @@
         "Uploaded Files and Media: You may submit documents, images, and other supported files to ZeyrixAI. If voice input is supported, your voice recordings or associated audio data may also be processed. Depending on the feature and processing workflow, audio may be transcribed or otherwise processed to generate a response. Uploaded content may contain personal information about you or other individuals.",
         "Generated Content and Files: ZeyrixAI may generate responses, documents, images, or other files. We may store generated files and related metadata so that they can be delivered to you or remain accessible through supported features.",
         "Local Browser Storage: Our website may use browser cookies, local storage, and IndexedDB to maintain necessary functionality and preferences. In particular, files uploaded to or generated by ZeyrixAI may be stored in IndexedDB in your browser. Such locally stored files may remain on your device after a conversation or browser session ends, depending on how the application manages them and your browser's storage behavior.",
-        "Information We Do Not Intentionally Collect for Analytics: We do not currently use dedicated third-party analytics platforms, advertising networks, or marketing email services as part of the planned service configuration described by this policy. This statement does not exclude technical logging required to operate and secure the service or logging performed independently by infrastructure and AI providers."
+        "Information We Do Not Intentionally Collect for Analytics: We do not currently use dedicated third-party analytics platforms, advertising networks, or marketing email services as part of the planned service configuration described by this policy. This statement does not exclude technical logging required to operate and secure the service or logging performed independently by infrastructure and AI providers.",
+        "Plan, Credits, and Usage Records: We store the plan assigned to your account, how it was granted (for example, as the free plan, by an invitation, or by an administrator), and a record of the credits you use, including the type of operation (for example, text, image, audio, or search), the number of credits charged, what the operation cost us, and the time. We use these records to apply the limits of your plan and to account for costs.",
+        "Connected Databases: When you connect your own database, we store its connection details (host, port, database name, user name and, where you provide one, a password, which is stored encrypted) and the schema information needed to work with it. We also store the roles and members of the databases you manage through ZeyrixAI. The contents of managed databases that we create for you are stored on our infrastructure.",
+        "Data Read or Changed by the Agent: Rows that the agent reads or changes at your request pass through our systems and may be stored in the conversation, in approvals, and in the audit log that record these actions.",
+        "Approvals, Audit Log, and Tasks: We store the actions that the agent proposes and performs, your approvals and rejections, the information needed to undo a change, and the schedules and results of tasks that you set up."
       ],
       "How We Use Information": [
         "Service Operation: We use information to authenticate users, maintain accounts and sessions, provide access to features, process requests, deliver AI-generated responses, and operate the website and related services.",
@@ -367,20 +708,27 @@
         "Security and Abuse Prevention: We may process session identifiers, IP addresses, user-agent strings, request metadata, and other relevant technical information to authenticate requests, detect misuse, protect infrastructure, investigate security incidents, and enforce access restrictions.",
         "Maintenance and Improvement: We may use operational metadata, error information, and diagnostic information to troubleshoot failures, assess reliability, and maintain our services. We do not intentionally include complete conversation contents in our application-level backend logs, but this does not guarantee that content is absent from logs or records maintained by third-party providers.",
         "Communications and Privacy Requests: We may use information you provide when contacting us to respond to questions, handle support requests, process privacy requests, and communicate material information about our services or policies.",
-        "Legal Compliance: We may process or disclose information when reasonably necessary to comply with applicable law, respond to lawful requests, protect rights and safety, or establish, exercise, or defend legal claims, subject to applicable legal requirements."
+        "Legal Compliance: We may process or disclose information when reasonably necessary to comply with applicable law, respond to lawful requests, protect rights and safety, or establish, exercise, or defend legal claims, subject to applicable legal requirements.",
+        "Plans, Credits, and Limits: We use your plan, credit, and usage records to calculate and enforce credits, rate limits, and plan limits, to show you your balance, and to keep the service available when it is under heavy load. When capacity is short, requests of the free plan may be limited first.",
+        "Abuse Prevention: When an account is created, we use the IP address and similar technical signals to limit the creation of many free accounts by one person and the use of the service in ways that harm other users. We may flag an account that we suspect of abuse for a limited period and reduce its credits. For this we use the IP address, its network, and a random identifier of your browser. We may also block an account that harms the service or other users, and we store the reason for the block."
       ],
-      "ZeyrixAI and Sensitive Information": [
-        "ZeyrixAI is a demonstration service intended to illustrate Zeyrix's technical capabilities. Although we aim to develop and operate it responsibly, it should not be treated as a confidential environment or as a service designed to handle sensitive or regulated information.",
-        "Do not submit passwords, authentication credentials, payment card details, government identification numbers, private encryption keys, medical records, confidential business information, trade secrets, or other sensitive personal or confidential information unless you have independently assessed the risks and have a lawful basis to provide that information.",
+      "AI Processing and Data Handling by Plan": [
+        "ZeyrixAI is not a confidential vault. Do not submit passwords, authentication credentials, payment card details, government identification numbers, private encryption keys, or other secrets in your messages unless you have independently assessed the risks and have a lawful basis to provide them.",
         "AI responses may be inaccurate, incomplete, misleading, or inappropriate for your circumstances. Do not rely on ZeyrixAI as the sole basis for important decisions or use it as a replacement for qualified professional advice.",
-        "To generate responses, ZeyrixAI may transmit prompts, relevant conversation history, uploaded files, extracted text, images, audio, and other necessary content to external AI or web-search providers. The information transmitted depends on the feature used, the provider selected, and the processing workflow.",
-        "We may use multiple AI and web-search providers, and the providers available to the service may change over time. Different providers may have different data retention, logging, security, and model-training practices. Some providers may retain submitted content or use it to improve or train their models, subject to their applicable terms, settings, and policies. We do not guarantee that every provider disables training, does not retain prompts, or deletes submitted content immediately.",
-        "Where available and technically feasible, we may configure provider settings or select processing options intended to reduce unnecessary retention or use of submitted content. Such measures do not constitute a guarantee that every provider processes data identically or that all provider-side retention can be prevented.",
-        "You should review the applicable third-party providers' privacy policies and terms where available and avoid submitting information that you are not comfortable transmitting to those providers. If you submit personal information relating to another individual, you are responsible for ensuring that you are legally permitted to do so."
+        "To generate responses, ZeyrixAI transmits prompts, relevant conversation history, uploaded files, extracted text, images, audio, and, when the agent reads data from your databases at your request, the rows it reads to external AI and web-search providers. What is transmitted depends on the feature used, the provider selected, and your plan.",
+        "We use multiple AI and web-search providers, and the providers available to the service may change over time. Providers differ in whether they log submitted content, how long they keep it, and whether they use it to train models or sell it. For each provider we record what we have been able to verify from its terms, and we treat anything that we have not verified as the least protective case.",
+        "Free plan: requests may be processed by providers that keep logs and may use the content to train or improve their models; this cannot be switched off on this plan. Before a model reads a request, we try to find personal data in it (for example names, addresses, e-mail addresses, phone numbers, payment card and bank account numbers) and replace it with labels such as [PHONE_1]. The real values are put back into what you read and into the arguments of the actions you confirm. This automatic detection is imperfect, so some personal data may go unrecognized. When no personal data is detected in a request, providers that may share or sell the content they receive, and providers whose terms we could not verify, may also be used on this plan.",
+        "Plus plan, and Pro or Max plans obtained without payment (by invitation or from an administrator): the use of your requests for model training is on by default, and you can switch it off in the plan settings. While it is on, models that learn from requests may be used for requests that are not sensitive, but providers that sell content are not. Once you switch it off, the same rules apply as on paid Pro and Max plans.",
+        "Paid Pro and Max plans: we do not use providers that train on the content or sell it. The only exception is creating new images and voice calls: if no other suitable model is available and the request is not sensitive, a model that trains on requests but does not sell them may be used.",
+        "Sensitive requests: when a request contains personal data that was not hidden, or when the agent has read rows from your database, we treat the request as sensitive and send it to providers that we have verified keep no copy of the content (zero data retention). On paid plans, such a conversation stays marked as sensitive. Database rows are protected this way while the answer and the conversation summary are prepared; supporting checks, which receive brief descriptions of the actions and the text of the answer, follow the general rules of your plan, without providers that sell content. On the Free plan this rule does not apply to web search.",
+        "Last resort: if no zero-retention model is left (for example, all of them are temporarily unavailable) and the request would otherwise fail, sensitive data may be passed to a provider that logs requests but does not train on them or sell them. The same applies to your text in supporting operations: classifying the request, looking for personal data and naming the chat. This happens rarely. The option is on by default on every plan, and you can switch it off in the settings on the plans page.",
+        "If no suitable provider is available, the request fails instead of being sent to a provider that does not satisfy these rules. On the Free plan, when there is no suitable model for rows from your database, they are withheld from the agent and the answer is given without them.",
+        "Even when we select providers by these rules, we cannot independently control or guarantee every aspect of a provider's logging, retention, security, or training practices. Our verification reflects what a provider states in its terms at the time we checked, and we encourage you to review the providers' own policies where available.",
+        "If you submit personal information relating to another individual, you are responsible for ensuring that you are legally permitted to do so."
       ],
       "Cookies and Browser Storage": [
         "We may use cookies and similar browser technologies that are necessary for the operation and security of our website and services. Depending on the implementation, these may include session or authentication cookies and cookies or other storage mechanisms used to remember language preferences or maintain essential application state.",
-        "We may also use local storage or similar browser mechanisms to preserve interface preferences, such as navigation state, where implemented. These mechanisms are distinct from cookies and may be managed separately by your browser.",
+        "We may also use local storage or similar browser mechanisms to preserve interface preferences, such as navigation state, where implemented. These mechanisms are distinct from cookies and may be managed separately by your browser. Our website also keeps a random identifier of your browser in local storage and sends it when an account is created, to limit how many accounts one device opens.",
         "IndexedDB may be used to store uploaded files, generated files, or other content locally in your browser to support application functionality. Local copies are stored on your device rather than solely in our remote database and may remain there until removed by the application, overwritten, or deleted through your browser's site-data controls. We do not guarantee that closing a tab or signing out automatically removes these local copies.",
         "You can manage or clear cookies and website storage through your browser settings. Blocking or clearing necessary storage may cause authentication, preferences, file access, or other features to stop working correctly.",
         "If we introduce analytics, advertising, or other non-essential tracking technologies in the future, we will update this policy and obtain consent where required by applicable law before using technologies that require such consent."
@@ -388,13 +736,15 @@
       "How We Share Information": [
         "Infrastructure and Hosting Providers: We use third-party infrastructure to operate our services, which may include application hosting, database hosting, caching, file storage, networking, and security services. These providers may process or store account information, session data, conversations, files, and technical information as necessary to provide their services.",
         "AI Providers: We transmit information necessary to generate responses to external AI providers. Depending on the request, this may include prompts, relevant conversation history, uploaded content, extracted text, images, audio, and other contextual information.",
-        "Web Search and Tool Providers: When ZeyrixAI uses external search or other tools, relevant search queries, instructions, or other necessary information may be shared with the provider responsible for that operation.",
+        "Web Search and Tool Providers: When ZeyrixAI uses external search or other tools, relevant search queries, instructions, or other necessary information may be shared with the provider responsible for that operation. Code that the agent runs is sent to a code execution service, and HTTP requests made for you reach the addresses named in your request.",
+        "Location Lookup: If you set your time zone by naming a place, the text you enter is sent to the Mapbox geocoding service.",
         "File Storage: Uploaded and AI-generated files may be stored using Cloudflare R2 or another configured storage provider. File storage and retrieval may involve file contents, object identifiers, metadata, and technical information necessary to manage access and delivery.",
         "Changing Providers: The specific hosting, infrastructure, AI, and web-search providers we use may change as the service develops. We may use multiple providers for different operations. We do not promise that the provider list will remain fixed, and the data sent to any particular provider depends on the operation performed.",
         "Service Providers' Independent Practices: Third-party providers may process information under their own terms and privacy policies, including where they act as independent controllers or otherwise determine certain aspects of their processing. Our contractual arrangements and configuration may vary by provider. We cannot guarantee or independently control every aspect of a provider's internal logging, retention, or model-training practices.",
         "Legal and Safety Disclosures: We may disclose information when required by applicable law or valid legal process, or when reasonably necessary to protect our users, services, rights, property, or safety, subject to applicable law.",
         "Business Transfers: If Zeyrix undergoes a merger, reorganization, financing, acquisition, or transfer of assets, information may be transferred as part of that transaction, subject to applicable legal requirements and appropriate safeguards.",
-        "We do not currently operate an advertising business, sell personal information as a data-broker product, or share personal information with advertising networks for cross-context behavioral advertising as part of the service configuration described by this policy."
+        "We do not currently operate an advertising business, sell personal information as a data-broker product, or share personal information with advertising networks for cross-context behavioral advertising as part of the service configuration described by this policy.",
+        "Payment Providers: Online payment is not available at the moment, and we do not process payment card data. If we introduce online payment for paid plans, we will use a payment provider and update this policy to describe what information it receives."
       ],
       "International Data Transfers": [
         "Zeyrix is intended for international use, and its infrastructure and third-party providers may be located in different countries. Your information may therefore be processed or stored outside your country of residence, including in countries that may provide different levels of data protection.",
@@ -403,28 +753,33 @@
         "We do not guarantee that all data will be stored in one country or that every provider will process information exclusively within your country of residence."
       ],
       "Data Retention and Deletion": [
-        "Account Information: We generally retain account records in our database while the associated account exists. Under the current service design, accounts are not automatically deleted after a period of inactivity.",
-        "Conversations and Messages: Chat histories and messages are retained in our database and are not automatically deleted under the current service design. They may remain associated with your account until an applicable deletion request is processed or another lawful basis requires or permits continued retention.",
+        "Account Information: We keep account records while the account exists. Accounts are not automatically deleted after a period of inactivity.",
+        "Conversations and Messages: Chats, messages and tasks are not automatically deleted. When you delete a chat or a task in the service, it disappears from your view, but it is not erased from our database at that moment: it is kept until your account is deleted. To have it erased earlier, contact legal@zeyrix.co.",
         "Uploaded and Generated Files: Files may be stored in remote object storage, including Cloudflare R2, and may also be stored locally in your browser's IndexedDB. Remote files may be removed automatically as part of backend storage management or operational processes. We do not promise a fixed retention period for every file, and local browser copies may remain even after a remote file has been deleted.",
-        "Session and Technical Records: Session information and operational metadata may be retained for as long as reasonably necessary for authentication, security, troubleshooting, and service operation, subject to applicable law and our actual retention configuration.",
+        "Session Records: Session records, including the IP address and user-agent string, are kept while the account exists, also after a session is closed. A website session that is not used for 7 days stops working. You can see and close your sessions in the settings on the website.",
+        "Server Logs: Our server logs include IP addresses, account identifiers, request paths and times. They are kept in files of limited total size, where the oldest entries are removed as new ones are written.",
         "Third-Party Retention: AI, web-search, hosting, and other providers may maintain their own logs, backups, or records under their respective policies and configurations. Deleting information from our systems does not necessarily delete copies already retained by a third-party provider.",
-        "Deletion Requests: If you want your account or associated personal information deleted, contact legal@zeyrix.co. We will review and handle your request in accordance with applicable law. We may need to verify your identity and clarify the scope of the request before acting.",
+        "Account Deletion: You can delete your account in the settings on the website. It stops working right away and can be restored for 30 days. After that we remove your chats, messages, files in our storage, the databases we created for you with their contents, the saved connection details of your own databases, sessions, approvals and audit log. Your own databases are not deleted, and changes made in them stay. Usage records and invitation records remain without a link to your account. Server logs, copies held by providers, and files stored in your browser are not removed by this.",
+        "Deletion Requests: For other requests to delete personal information, contact legal@zeyrix.co. We will review and handle your request in accordance with applicable law. We may need to verify your identity and clarify the scope of the request before acting.",
         "Deletion Limitations: Some information may need to be retained where required by law, necessary to establish or defend legal claims, needed to protect security, or otherwise subject to a lawful retention exception. Where appropriate, information may remain temporarily in backups or technical records until those records are overwritten or removed under applicable retention procedures.",
-        "We do not claim that every account, message, file, backup, or provider-side record can be deleted immediately or simultaneously. Where applicable law grants a right to erasure, we will assess the request and take the steps required by that law."
+        "We do not claim that every account, message, file, backup, or provider-side record can be deleted immediately or simultaneously. Where applicable law grants a right to erasure, we will assess the request and take the steps required by that law.",
+        "Plan and Credit Records: Plan, credit, and usage records are kept while the account exists, to account for usage, prevent abuse, and resolve disputes. After the account is deleted, usage records are kept without a link to it.",
+        "Personal Data Labels: On the Free plan, the mapping between labels and the real values is stored encrypted and is kept as long as the conversation is stored in our database, including after you delete the chat in the service. It is erased when your account is deleted."
       ],
       "Data Security": [
         "We aim to implement reasonable technical and organizational measures designed to protect personal information against unauthorized access, loss, alteration, disclosure, and misuse.",
         "Such measures may include access controls, authentication mechanisms, restricted infrastructure access, secure communications, and operational monitoring, depending on the relevant system and its implementation.",
         "No website, database, network, AI system, or storage service can be guaranteed to be completely secure. We therefore cannot promise absolute security or that unauthorized access, data loss, or other incidents will never occur.",
-        "Because ZeyrixAI is a demonstration service that relies on third-party providers, you should not treat it as a secure repository for confidential, sensitive, regulated, or commercially critical information."
+        "Because ZeyrixAI relies on third-party providers, no plan guarantees that the information submitted to it stays confidential. Do not treat it as a secure repository for passwords, credentials, or other secrets, and choose your plan and the data you send with this in mind."
       ],
       "Your Privacy Rights": [
         "Depending on your country of residence and the laws that apply to our processing, you may have rights to request access to your personal information, obtain a copy of it, correct inaccurate information, request deletion, restrict or object to certain processing, or receive information in a portable format.",
         "Where processing is based on consent, you may have the right to withdraw that consent. Withdrawal does not affect the lawfulness of processing carried out before the withdrawal, and some processing may continue where another lawful basis applies.",
         "You may also have the right to complain to a competent data protection authority or regulator in your jurisdiction.",
-        "To exercise a privacy right, contact legal@zeyrix.co and describe your request. Please avoid including passwords, authentication tokens, or unnecessary sensitive information in your message.",
+        "To exercise a privacy right, contact legal@zeyrix.co and describe your request. Please avoid including passwords, authentication tokens, or unnecessary sensitive information in your message. You can delete your account and see and close your sessions yourself in the settings on the website.",
         "We may request reasonable additional information to verify your identity or authority to make a request. We will respond within the period required by applicable law and may explain where a request cannot be fulfilled in full because of a lawful exception or another applicable limitation.",
-        "These rights are not identical in every jurisdiction and may be subject to conditions or exceptions. This policy does not intend to remove or restrict any mandatory rights you have under applicable law."
+        "These rights are not identical in every jurisdiction and may be subject to conditions or exceptions. This policy does not intend to remove or restrict any mandatory rights you have under applicable law.",
+        "Training Choice: Where your plan allows it, you can change at any time whether your requests may be used for model training on the plans page of the service."
       ],
       "Legal Bases for Processing": [
         "Where applicable data protection law requires us to identify a legal basis for processing, we may rely on the performance of a contract or steps taken at your request before entering into a contract, where processing is necessary to provide the service or perform the requested operation.",
@@ -440,7 +795,9 @@
       ],
       "Third-Party Services and Links": [
         "Our services may rely on third-party infrastructure, authentication services, AI models, web-search tools, and file storage providers. Their processing of information may be governed by separate privacy policies, terms, and technical configurations.",
-        "Authentication through Telegram involves interaction with Telegram's systems. Telegram may process information in accordance with its own policies and the information made available through the authentication flow.",
+        "Authentication through Telegram involves interaction with Telegram's systems. Telegram may process information in accordance with its own policies and the information made available through the authentication flow. If you use ZeyrixAI through our Telegram bot, your messages, files and voice messages, and our replies, pass through Telegram.",
+        "Authentication through Google involves interaction with Google's systems. Google may process information in accordance with its own policies and the information made available through the authentication flow.",
+        "To sign in on the website, we check with Cloudflare Turnstile that the request comes from a person. Cloudflare may process technical information about your device and connection for this check.",
         "Our website or AI-generated content may include links to external websites. We are not responsible for the privacy, security, or content practices of third-party websites that we do not control.",
         "We encourage you to review the privacy policies of relevant third-party providers before using features that transmit information to them."
       ],
@@ -448,7 +805,7 @@
         "ZeyrixAI uses automated systems and AI models to interpret requests, process supplied context, search for information, and generate responses or files.",
         "AI-generated content may contain errors, omissions, outdated information, or fabricated statements. You should independently verify important information before relying on it.",
         "Your prompts and conversation history may be processed by automated systems and external providers to produce responses. Depending on the provider and the operation performed, processing may occur on infrastructure outside Zeyrix's direct control.",
-        "ZeyrixAI is currently intended as a demonstration of technical capabilities rather than a service for making decisions that produce legal effects or similarly significant consequences about individuals. Do not use it as the sole basis for employment, lending, healthcare, legal, or other high-impact decisions."
+        "ZeyrixAI is intended to help you work with your own data. It is not designed for making decisions that produce legal effects or similarly significant consequences about individuals. Do not use it as the sole basis for employment, lending, healthcare, legal, or other high-impact decisions."
       ],
       "Changes to This Privacy Policy": [
         "We may update this Privacy Policy to reflect changes to our services, infrastructure, providers, legal obligations, or data processing practices.",
@@ -458,20 +815,20 @@
       ],
       "Contact Us": [
         "If you have questions about this Privacy Policy, want to exercise a privacy right, or wish to submit a request concerning your personal information, contact us at legal@zeyrix.co.",
-        "Zeyrix is currently a developing project, and its final legal operating identity and registration details may be established before launch. We will update this policy with the applicable legal entity or business operator information when those details are finalized.",
+        "The final legal operating identity and registration details of Zeyrix have not been established yet. We will update this policy with the applicable legal entity or business operator information when those details are finalized.",
         "Please use the contact address above for privacy-related requests and include enough information for us to understand and respond to your inquiry. Do not send passwords, authentication tokens, or unnecessary sensitive personal information."
       ]
     }
   },
   "termsOfUse": {
     "title": "Terms of Use",
-    "lastUpdated": "Last updated: October 2026",
+    "lastUpdated": "Last updated: December 2026",
     "sections": {
       "Introduction": [
         "These Terms of Use (the \"Terms\") govern your access to and use of the Zeyrix website, ZeyrixAI, and any other services, features, or content made available by Zeyrix that link to or expressly incorporate these Terms.",
         "In these Terms, \"Zeyrix,\" \"we,\" \"us,\" and \"our\" refer to the operator of the Zeyrix project. \"You\" and \"your\" refer to any individual or legal entity accessing or using our services.",
-        "Zeyrix is a developing software and technology project intended to provide software development and related technical services to individuals and businesses internationally. ZeyrixAI is an AI-powered demonstration agent intended primarily to illustrate our technical capabilities and the types of functionality we may be able to develop.",
-        "Zeyrix is currently under development. Features, availability, infrastructure, access requirements, supported file formats, third-party integrations, and other aspects of our services may change, be suspended, or be discontinued as the project evolves.",
+        "Zeyrix provides ZeyrixAI, an AI-powered agent for working with databases, offered on free and paid plans. ZeyrixAI connects to databases that you add or that we create for you, answers requests, reads and changes data, and runs tasks on your behalf.",
+        "Zeyrix continues to be developed. Features, plans, credit allowances, limits, availability, infrastructure, supported file formats, third-party integrations, and other aspects of our services may change, be suspended, or be discontinued as the service evolves.",
         "By accessing or using a service governed by these Terms, you agree to be bound by these Terms to the extent permitted by applicable law. If you do not agree to these Terms, you must not use the relevant service.",
         "If you use our services on behalf of a company or another legal entity, you represent that you are authorized to act on its behalf and that the entity agrees to these Terms. In that case, references to \"you\" may also refer to that entity.",
         "These Terms should be read together with our Privacy Policy, which explains how we collect, use, store, and share personal information. Where additional terms are presented for a particular service, feature, or engagement, those terms may supplement these Terms."
@@ -482,25 +839,26 @@
         "Our services are not intended for children or individuals under the age of 18. If you do not meet the applicable eligibility requirements, you must not create an account or use our services.",
         "If we become aware that an individual who does not meet our age requirements has used our services, we may restrict access and take other appropriate steps in accordance with applicable law."
       ],
-      "Accounts and Telegram Authentication": [
-        "Certain features may require authentication through Telegram. You must complete the available authentication process and provide any information reasonably necessary to establish or maintain access to your account.",
-        "We may store your Telegram user ID, account preferences, session information, and associated technical information as described in our Privacy Policy.",
-        "You are responsible for maintaining the security of the devices and Telegram account you use to access our services. You must promptly notify us if you believe that your account or access credentials have been compromised.",
+      "Accounts and Authentication": [
+        "You can sign in through Google or Telegram, or, when it is offered, continue anonymously. You must complete the available authentication process and provide any information reasonably necessary to establish or maintain access to your account.",
+        "We may store your Telegram user ID or your Google account identifier and email address, account preferences, session information, and associated technical information as described in our Privacy Policy. An anonymous account has no linked Telegram or Google account; if you lose the session of such an account, we may be unable to restore access to it.",
+        "You are responsible for maintaining the security of the devices and of the Telegram or Google account you use to access our services. You must promptly notify us if you believe that your account or access credentials have been compromised.",
         "You must not impersonate another person, misrepresent your identity or authorization, manipulate the authentication process, or use another person's account without permission.",
         "We may introduce additional authentication requirements, modify supported authentication methods, or discontinue a particular authentication method where reasonably necessary for security, maintenance, or service development.",
-        "A Telegram account or successful authentication does not guarantee access to every feature. We may impose additional access requirements, including approval by an administrator or our support team."
+        "A successful sign-in does not guarantee access to every feature. The features, credits, and limits available to you depend on your plan, and we may apply additional access requirements.",
+        "Each person may keep one free account. You must not create multiple accounts to obtain additional free credits or to avoid the limits of your plan."
       ],
       "Service Access and Availability": [
-        "Access to ZeyrixAI may be restricted and may require prior authorization. If access is not available to you, you may be asked to contact our support team or an administrator to request access.",
-        "We may approve, deny, limit, suspend, or revoke access to ZeyrixAI at our discretion, subject to applicable law and any binding commitments we have expressly made to you.",
-        "ZeyrixAI is currently offered as a demonstration of our technical capabilities rather than as a guaranteed, continuously available commercial service. Its features, limits, supported inputs, and outputs may change without notice where permitted by law.",
+        "Access to ZeyrixAI and the amount of use available to you depend on your plan. The plans, their credits, and their limits are described on the plans page of the service and may be changed as described in these Terms.",
+        "We may limit, suspend, or revoke access to a feature or to an account in accordance with these Terms, applicable law, and any binding commitments we have expressly made to you.",
+        "When the service is under heavy load, we may limit or delay requests, and requests of the free plan may be limited first so that capacity remains for the paid plans.",
         "We do not guarantee uninterrupted availability, error-free operation, any particular response time, a specific level of accuracy, or compatibility with every device, browser, file, or external service.",
         "We may temporarily or permanently suspend, restrict, modify, or discontinue all or part of a service for maintenance, development, security, operational, legal, or business reasons.",
         "Unless expressly agreed otherwise in a separate written agreement, we do not provide a service-level agreement, guaranteed uptime, guaranteed support response times, or guaranteed recovery times.",
-        "Our website may contain incomplete pages, draft descriptions, demonstration materials, or features that have not yet been released for general use. Such materials do not constitute a commitment to launch or maintain a particular feature."
+        "Our website may mention features that have not yet been released for general use. Descriptions of such features do not constitute a commitment to launch or maintain them."
       ],
-      "ZeyrixAI and Demonstration Features": [
-        "ZeyrixAI is an experimental or demonstration-oriented AI agent designed to illustrate certain capabilities of Zeyrix. It is provided for general informational, exploratory, and demonstration purposes only.",
+      "ZeyrixAI and Its Limitations": [
+        "ZeyrixAI is an AI agent that helps you work with your data and databases. It can read and change data, create files, and run tasks on your behalf, but it is a tool that you direct and supervise.",
         "ZeyrixAI is not a substitute for professional legal, medical, financial, tax, cybersecurity, engineering, or other specialized advice. You must consult an appropriately qualified professional where the circumstances require it.",
         "AI-generated responses may be inaccurate, incomplete, outdated, misleading, biased, inappropriate, or fabricated. The agent may misunderstand your instructions, misinterpret uploaded content, provide incorrect citations, or produce technically defective outputs.",
         "You are responsible for independently reviewing and verifying AI-generated information, recommendations, code, documents, files, and other outputs before relying on, implementing, publishing, distributing, or otherwise using them.",
@@ -508,16 +866,17 @@
         "Unless expressly agreed otherwise in a separate written agreement, ZeyrixAI is not intended to make decisions that produce legal effects or similarly significant effects concerning individuals.",
         "You acknowledge that AI systems can generate different outputs for similar requests and that the same prompt may not produce the same result on different occasions.",
         "We do not guarantee that AI-generated outputs are original, unique, non-infringing, suitable for a particular purpose, factually correct, or free from third-party rights.",
-        "You remain responsible for deciding whether an AI-generated output is appropriate for your intended use and for obtaining any professional review, permissions, or verification that may be necessary."
+        "You remain responsible for deciding whether an AI-generated output is appropriate for your intended use and for obtaining any professional review, permissions, or verification that may be necessary.",
+        "Actions that change or delete data are performed with your approval where the service asks for it. You are responsible for reviewing what you approve. The service records actions in an audit log and can undo some changes, but undoing is not available for every action or every database, and we do not guarantee that a change can be reversed."
       ],
       "Sensitive and Confidential Information": [
-        "ZeyrixAI is a demonstration service and must not be treated as a confidential environment, a secure repository, or a service designed to process sensitive or regulated information.",
-        "You should not submit passwords, authentication credentials, payment card details, government identification numbers, private encryption keys, medical records, confidential business information, trade secrets, or other sensitive personal or confidential information to ZeyrixAI.",
-        "AI processing may involve transmitting prompts, conversation history, uploaded files, extracted text, images, audio, or other contextual information to external AI and web-search providers. Some providers may retain submitted content, log requests, or use content to improve or train their models, subject to their applicable policies, terms, settings, and practices.",
-        "We use multiple AI and web-search providers, and the providers available to ZeyrixAI may change over time. We do not guarantee that every provider disables model training, refrains from retaining submitted content, or deletes information immediately.",
-        "You must assess the risks before submitting any content and must not submit information that you are not legally authorized to disclose or transmit to the relevant service providers.",
-        "If you submit information concerning another individual or organization, you are responsible for ensuring that you have all necessary rights, permissions, authorizations, and lawful grounds to provide that information and permit its processing.",
-        "We do not warrant that information submitted to ZeyrixAI will remain confidential, privileged, or protected against disclosure, retention, or use by third-party providers under their applicable terms and practices."
+        "ZeyrixAI is not a confidential vault or a secure repository for secrets. Do not submit passwords, authentication credentials, payment card details, government identification numbers, private encryption keys, or other secrets in your messages.",
+        "The content of your messages and files, and the data from your databases that the agent reads at your request, are transmitted to external AI and web-search providers to produce a response. How a provider handles this content depends on your plan, as described in the Privacy Policy.",
+        "On the free plan, providers that keep logs and may use submitted content to train or improve their models can be used. We try to replace personal data with labels before a model reads a request, but this automated step is not perfect, and we do not guarantee that all personal data is recognized.",
+        "On the Plus plan, and on Pro and Max plans obtained without payment, you can switch off the use of your requests for model training. On paid Pro and Max plans we do not use providers that train on the content or sell it, apart from the exceptions described in the Privacy Policy. Sensitive data is processed by providers that we have verified keep no copy of the content; in exceptional cases, when no such model is left, it may be passed to providers that keep request logs, unless you have switched this off in the settings.",
+        "The providers available to ZeyrixAI may change over time. We rely on the terms of each provider as we verified them, and we cannot independently control or guarantee a provider's logging, retention, security, or training practices.",
+        "If no provider that fits the privacy settings of your plan is available, the request fails instead of being sent to another provider.",
+        "You must assess the risks before submitting any content and must not submit information that you are not legally authorized to disclose or transmit to the relevant service providers. If you submit information concerning another individual or organization, you are responsible for having all necessary rights, permissions, and lawful grounds."
       ],
       "User Content and Uploaded Files": [
         "\"User Content\" means any prompts, instructions, messages, text, documents, images, audio, code, data, or other materials that you submit, upload, transmit, or otherwise make available through our services.",
@@ -555,23 +914,33 @@
         "You must not misrepresent AI-generated content as professionally verified, guaranteed, or endorsed by Zeyrix when that is not the case.",
         "You must not use ZeyrixAI to make consequential decisions about individuals without appropriate independent review, or in any other manner prohibited by applicable law or the restrictions of the relevant third-party providers.",
         "You must not use our services in a manner that violates applicable sanctions, export controls, or other legal restrictions governing your access to or use of the services.",
-        "We may investigate suspected violations and take reasonable or legally necessary measures, including restricting access, suspending accounts, removing content, preserving relevant records, or reporting conduct to appropriate authorities where permitted or required by law."
+        "We may investigate suspected violations and take reasonable or legally necessary measures, including restricting access, suspending accounts, removing content, preserving relevant records, or reporting conduct to appropriate authorities where permitted or required by law.",
+        "You must not create multiple accounts to obtain additional free credits, share an account to avoid the limits of a plan, resell access to the service, or use the service in a way that consumes a disproportionate share of its capacity at the expense of other users."
       ],
       "Intellectual Property and Website Materials": [
         "Unless otherwise indicated, the Zeyrix name, branding, website design, visual assets, original documentation, software components, and other materials made available by us are owned by us or used under applicable licenses.",
         "Except for the limited right to access and use the services in accordance with these Terms, no ownership rights or other intellectual property rights in our website, software, branding, or underlying technology are transferred to you.",
         "You must not copy, modify, distribute, publicly display, sell, sublicense, or create derivative works from our proprietary materials except where we have expressly permitted such activity or applicable law allows it.",
         "Any open-source software or third-party components incorporated into our services may be subject to separate licenses. Those licenses govern the relevant components to the extent of any conflict with these Terms.",
-        "Any rights expressly granted to you in a separate written agreement concerning software development deliverables, commissioned work, source code, or other project materials are governed by that agreement.",
+        "Any rights expressly granted to you in a separate written agreement are governed by that agreement.",
         "Nothing in these Terms changes the ownership or licensing terms of work performed under a separate agreement unless that agreement expressly provides otherwise."
       ],
-      "Software Development and Other Professional Services": [
-        "Zeyrix may offer software development, programming, technical consulting, automation, AI-related development, and other technology services to individuals and businesses.",
-        "The availability, scope, pricing, deadlines, deliverables, intellectual property arrangements, support obligations, and other conditions of such services may be established separately for each engagement.",
-        "A description of a service on our website, in a demonstration, or in a conversation does not by itself guarantee that we will accept a particular project or provide a particular deliverable.",
-        "Unless expressly agreed otherwise in a separate written agreement, these Terms do not establish a project-specific statement of work, fixed price, delivery deadline, maintenance obligation, or service-level commitment.",
-        "Where a separate written agreement applies to a particular engagement, that agreement governs the specific matters it addresses. These Terms continue to apply to the use of our website and services to the extent they are not inconsistent with that agreement.",
-        "No payment processing, subscription billing, or other payment feature is promised by these Terms. If paid features or services are introduced, their applicable prices, payment conditions, cancellation rules, and other material terms will be communicated separately where required by law."
+      "Plans, Credits, and Payments": [
+        "ZeyrixAI is offered on the Free, Plus, Pro, and Max plans. Each plan includes a credit allowance for a period (a week on the Free plan and a month on the paid plans) and sets limits such as the number of databases, the number of tasks that can run at once, request rate limits, the models available, and how your data is handled.",
+        "Requests use up credits. The price of a request in credits depends on the model and on the amount of work, such as the text processed, images generated, audio transcribed, searches made, and voice call time. Every request costs at least a small minimum amount of credits.",
+        "Credits are granted for each period and do not accumulate: credits that you have not used when a period ends are not carried over to the next one. When your credits are used up, you cannot send further requests until the next period starts or you receive more credits.",
+        "On the Free plan, an anonymous account (one without a linked Telegram or Google account) receives fewer credits and lower rate limits than a signed-in one, and an account that we suspect of abuse may receive reduced credits. The Free plan and anonymous access may be switched off.",
+        "Online payment is not available at the moment. A paid plan can currently be granted to you by us, for example through a personal invitation link or by an administrator, without an online payment, and it may end when its period ends.",
+        "If we introduce online payment, we will publish the prices, payment terms, renewal and cancellation rules, and refund conditions before you are charged, and where required by law we will ask for your agreement.",
+        "We may change the plans, credit allowances, limits, and (once they are introduced) prices. We will publish changes on the plans page and, where required by law, give you notice."
+      ],
+      "Connected Databases and Actions of the Agent": [
+        "You may connect only databases that you are authorized to connect and to read and change. By connecting a database, you confirm that you have the necessary rights and authorizations, and you are responsible for the database, its contents, its backups, and the credentials you provide.",
+        "The agent acts with the permissions that your role in a database gives you. You are responsible for the roles and permissions that you grant to other members of a database and for the actions they take.",
+        "Changes and deletions proposed by the agent are applied only after your approval where the service asks for it. Review what you approve: an approved change may modify or delete data, and some changes cannot be undone.",
+        "The service keeps an audit log of the actions of the agent and can undo some changes. Undoing depends on the structure of the table and on the state of the data, may be unavailable or partial, and does not replace your own backups. You are responsible for keeping independent backups of your databases.",
+        "A managed database is a PostgreSQL database that we host for you on a paid plan. We do not guarantee that it will be available without interruption or that data in it cannot be lost. Removing a managed database deletes it and its data permanently. Removing an external database only disconnects it from the service, and its data stays on your own server.",
+        "You must not connect databases or direct the agent in a way that violates the law or the rights of others, targets systems that you are not authorized to access, or tries to reach internal or private network addresses. We may refuse connections to such addresses."
       ],
       "Third-Party Services and Providers": [
         "Our services rely on third-party providers for certain functions, which may include hosting, databases, caching, file storage, authentication, AI models, web search, and other technical capabilities.",
@@ -590,12 +959,13 @@
         "You may request account or personal information deletion by contacting legal@zeyrix.co. We will assess and handle requests in accordance with applicable law and our Privacy Policy.",
         "Uploaded and generated files may be removed automatically as part of backend storage management. Files stored in your browser's IndexedDB may remain on your device even after remote copies are deleted or you sign out.",
         "Deleting information from our systems does not necessarily delete copies held by third-party providers, retained in their logs or backups, or stored locally in your browser.",
-        "You should review our Privacy Policy before using ZeyrixAI, particularly the provisions concerning external AI providers, international data transfers, data retention, and the submission of sensitive or confidential information."
+        "You should review our Privacy Policy before using ZeyrixAI, particularly the provisions concerning external AI providers, international data transfers, data retention, and the submission of sensitive or confidential information.",
+        "How providers may handle your requests depends on your plan and is described in our Privacy Policy. Credit, plan, and usage records are kept as described there."
       ],
       "Security and Account Restrictions": [
         "You must not attempt to bypass access restrictions or use another person's credentials or account without authorization.",
         "We may implement technical and organizational measures to protect our services, users, infrastructure, and data. However, no online service or information system can be guaranteed to be completely secure.",
-        "You acknowledge that demonstration software, AI systems, external integrations, and developing infrastructure may contain errors, vulnerabilities, or operational limitations.",
+        "You acknowledge that AI systems, external integrations, and infrastructure may contain errors, vulnerabilities, or operational limitations.",
         "We may restrict, suspend, or terminate access where we reasonably believe that your conduct violates these Terms, creates a security risk, threatens service stability, infringes another person's rights, or exposes us or others to legal liability.",
         "Where reasonably practicable and legally permitted, we may provide notice of a restriction or suspension. We may act without prior notice when necessary to address urgent security risks, prevent harm, comply with law, or protect the service.",
         "We may preserve relevant technical records and other information where reasonably necessary to investigate misuse, enforce these Terms, protect legal rights, or comply with applicable law."
@@ -606,7 +976,7 @@
         "We do not warrant that the services will be uninterrupted, secure, error-free, compatible with every environment, free of harmful components, or capable of satisfying every requirement or expectation.",
         "We do not warrant that AI-generated content will be correct, complete, original, current, suitable for a particular purpose, or free from third-party rights or errors.",
         "We do not warrant that files, messages, conversations, or other content will remain available for any specific period or that every technical failure, data loss, or interruption can be prevented.",
-        "Information presented on our website, through ZeyrixAI, or in other demonstration materials is provided for general informational and demonstration purposes and does not constitute professional advice or a guarantee of any particular outcome.",
+        "Information presented on our website or through ZeyrixAI is provided for general informational purposes and does not constitute professional advice or a guarantee of any particular outcome.",
         "Nothing in these Terms excludes or limits a warranty, statutory guarantee, or other right that cannot lawfully be excluded or limited under applicable law."
       ],
       "Limitation of Liability": [
@@ -626,7 +996,7 @@
       "Suspension and Termination": [
         "You may stop using our services at any time. If you wish to request deletion of your account or associated personal information, contact legal@zeyrix.co in accordance with our Privacy Policy.",
         "We may suspend, restrict, or terminate your access to all or part of our services as described in these Terms, including where access is no longer supported or where we reasonably consider action necessary for security, operational, legal, or business reasons.",
-        "We may discontinue ZeyrixAI or another feature during development or after launch. Unless expressly agreed otherwise in writing or required by applicable law, we do not guarantee that any particular feature will remain available.",
+        "We may discontinue ZeyrixAI or another feature at any time. Unless expressly agreed otherwise in writing or required by applicable law, we do not guarantee that any particular feature will remain available.",
         "Termination or suspension of access does not automatically erase account records, conversation histories, files, or information held by third-party providers. Retention and deletion are governed by our Privacy Policy and applicable law.",
         "Provisions that by their nature should survive termination will continue to apply, including provisions concerning intellectual property, User Content, disclaimers, limitations of liability, indemnification, and the resolution of disputes, to the extent permitted by law."
       ],
@@ -658,7 +1028,7 @@
       ],
       "Entire Agreement and Interpretation": [
         "These Terms, together with the Privacy Policy and any applicable supplemental terms or separate written agreements, govern your use of the relevant services.",
-        "Where separate written terms apply to a particular software development engagement or service, those terms govern the specific matters they address to the extent of any inconsistency with these Terms.",
+        "Where separate written terms apply to a particular service or engagement, those terms govern the specific matters they address to the extent of any inconsistency with these Terms.",
         "Section headings are provided for convenience and do not affect the interpretation of these Terms.",
         "Words such as \"including\" and \"for example\" are illustrative and do not limit the scope of the preceding language.",
         "Nothing in these Terms creates an employment relationship, partnership, joint venture, agency, or franchise relationship between you and Zeyrix unless expressly agreed otherwise in a separate written agreement."
@@ -666,34 +1036,51 @@
       "Contact Us": [
         "If you have questions about these Terms, need assistance with access to ZeyrixAI, wish to report a suspected violation, or want to raise a concern about our services, contact us at legal@zeyrix.co.",
         "Requests concerning account deletion or personal information may also be sent to legal@zeyrix.co and will be handled in accordance with our Privacy Policy and applicable law.",
-        "Zeyrix is currently a developing project, and its final legal operating identity and registration details may be established before launch. We will update these Terms with the applicable business operator information when those details are finalized.",
+        "The final legal operating identity and registration details of Zeyrix have not been established yet. We will update these Terms with the applicable business operator information when those details are finalized.",
         "When contacting us, please provide enough information for us to understand your request. Do not include passwords, authentication tokens, private encryption keys, or unnecessary sensitive personal information in your message."
       ]
     }
   },
   "accessDisabled": {
-    "notActivatedShort": "Agent access is not activated yet.",
-    "notActivatedLong": "Agent access is not activated yet. Sending messages is unavailable until access is activated.",
-    "getAccess": "Get access",
+    "notActivatedShort": "You have used all credits of your plan for this period.",
+    "notActivatedLong": "You have used all credits of your plan for this period. Sending messages is unavailable until they come back or you get more.",
+    "getAccess": "Get more credits",
     "contactOverline": "/ GET IN TOUCH",
-    "contactTitle": "Get access",
-    "contactSubtitle": "Write to us and we’ll send you a personal link to activate access.",
-    "NOT_FOUND": "Access is no longer available",
-    "NOT_FOUND_DESCRIPTION": "Your access is no longer available, so you can’t continue using the agent.",
-    "EXPIRED": "Access expired",
-    "EXPIRED_DESCRIPTION": "Your access has expired, so you can’t continue using the agent.",
-    "EXHAUSTED": "Usage limit reached",
-    "EXHAUSTED_DESCRIPTION": "Your access has reached its usage limit, so you can’t continue using the agent.",
-    "REVOKED": "Access revoked",
-    "REVOKED_DESCRIPTION": "Your access was revoked by an admin, so you can’t continue using the agent.",
+    "contactTitle": "Get more credits",
+    "contactSubtitle": "Write to us and we’ll send you a personal link with more credits.",
     "gotIt": "Got it",
-    "messageForSupport": "Hello! I'd like to get access to the agent. Please send me a personal link to activate access.",
+    "messageForSupport": "Hello! I’d like to get more credits for the agent. Please send me a personal link.",
     "whatsappNote": "Usually reply within 1 hour",
     "telegramNote": "Usually reply within 1 hour",
     "instagramNote": "Usually reply within a few hours",
-    "contactNote": "Via a contact form or email"
+    "contactNote": "Via a contact form or email",
+    "CREDITS_EXHAUSTED": "Credits used up",
+    "CREDITS_EXHAUSTED_DESCRIPTION": "You have used all credits of your plan for this period, so you can’t continue using the agent until they come back.",
+    "CREDITS_EXHAUSTED_DESCRIPTION_WITH_DATE": "You have used all credits of your plan for this period. They come back on {date}.",
+    "NO_AVAILABLE_MODEL": "No suitable model right now",
+    "NO_AVAILABLE_MODEL_DESCRIPTION": "No AI model can take your request at the moment: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes.",
+    "SERVICE_OVERLOADED": "The service is busy",
+    "SERVICE_OVERLOADED_DESCRIPTION": "The service keeps its capacity for the paid plans right now. Try again in a minute.",
+    "viewPlans": "View plans",
+    "signIn": "Sign in",
+    "RATE_LIMIT": "Too many requests",
+    "RATE_LIMIT_DESCRIPTION": "You have reached the limit for this action. Wait a little and try again.",
+    "SIGN_IN_REQUIRED": "Sign in to continue",
+    "SIGN_IN_REQUIRED_DESCRIPTION": "Guest access is very busy right now. Sign in to keep going: an account also gives you more credits, code execution, HTTP requests and scheduled tasks.",
+    "AGENT_CONFLICT": "The agent is still working",
+    "AGENT_CONFLICT_DESCRIPTION": "Wait for your running task to finish before starting another one.",
+    "GUEST_ACCESS_DISABLED": "Sign in to continue",
+    "GUEST_ACCESS_DISABLED_DESCRIPTION": "Guest access is switched off at the moment. Link an account: your chats stay.",
+    "FREE_TIER_DISABLED": "The free plan is unavailable",
+    "FREE_TIER_DISABLED_DESCRIPTION": "The free plan is switched off at the moment. You can use the agent with a paid plan or an invite.",
+    "guestShort": "Guest access is switched off.",
+    "guestLong": "Guest access is switched off at the moment. Link an account to continue: your chats stay.",
+    "freeShort": "The free plan is unavailable.",
+    "freeLong": "The free plan is switched off at the moment. You can use the agent with a paid plan or an invite."
   },
   "login": {
+    "accountBlocked": "This account is blocked.",
+    "tooManyAccounts": "Too many new accounts from here. Try again later.",
     "mainHeader": "Turn ideas into results",
     "subHeader": "Connect with your agent to create, explore, and launch projects in one workspace.",
     "tag1": "Quick start",
@@ -716,15 +1103,31 @@
   "connectionError": {
     "title": "Unable to connect to the server",
     "text": "Check your internet connection and try again.",
-    "button": "Try again"
+    "button": "Try again",
+    "home": "Back to home"
   },
   "taskPanel": {
-    "readOnlyHint": "This is a scheduled task. Message input is disabled.",
-    "runningHint": "A run is currently in progress.",
-    "cancelTask": "Cancel run",
-    "cancelling": "Cancelling…"
+    "once": "One-time task",
+    "recurring": "Recurring task",
+    "runningNow": "Running now",
+    "nextRun": "Next run: {time}",
+    "scheduled": "Scheduled",
+    "startingSoon": "Starting any moment",
+    "stop": "Stop run",
+    "stopping": "Stopping…",
+    "inactive": "Inactive",
+    "inactiveOnce": "This one-time task has already run and won't run again.",
+    "inactiveRecurring": "This task is inactive and won't run again.",
+    "emptyTitle": "No runs yet",
+    "emptyRunningTitle": "The first run is in progress",
+    "emptyRunningText": "Results will appear here as soon as the agent is done.",
+    "emptyScheduledText": "The first run starts",
+    "emptyNoTimeText": "The first run will start on schedule.",
+    "emptyInactiveTitle": "This task never ran",
+    "emptyInactiveText": "It was deactivated before its first run and won't run."
   },
   "liveCall": {
+    "noAvailableModel": "No AI model can take the call right now: they are busy, unavailable or not allowed by the settings of your plan. Try again in a few minutes.",
     "title": "Voice call",
     "connecting": "Connecting…",
     "live": "Connected",
@@ -732,7 +1135,7 @@
     "ended": "Call ended",
     "hangUp": "Hang up",
     "you": "You",
-    "agent": "Zeyrix",
+    "agent": "Chloe",
     "listening": "Listening — speak now",
     "reconnect": "Reconnect",
     "ready": "Ready to call",
@@ -743,15 +1146,21 @@
     "mutedHint": "Microphone muted",
     "tapToCall": "Tap the green button to start the call",
     "endedHint": "Call ended — tap the yellow button to call again",
-    "needChat": "Open a chat before starting a voice call"
+    "newChatTitle": "Call with the agent",
+    "createFailed": "Couldn't start the call — try again",
+    "thinking": "Chloe is thinking…",
+    "greetingHold": "Listen to Chloe — your microphone turns on after the greeting",
+    "speaking": "Chloe is speaking",
+    "slowNetwork": "Your internet connection is slow, so Chloe may take longer than usual to reply",
+    "offline": "You're offline — Chloe can't hear you"
   },
   "liveSession": {
     "title": "Voice call",
     "transcript": "Transcript",
     "internalConversation": "Agent work during the call",
     "you": "You",
-    "agent": "Mira",
-    "liveAgent": "Mira",
+    "agent": "Chloe",
+    "liveAgent": "Chloe",
     "mainAgent": "ZeyrixAI",
     "turns": "{count} turns",
     "status": {
@@ -761,5 +1170,169 @@
       "interrupted": "Interrupted",
       "cancelled": "Cancelled"
     }
+  },
+  "databases": {
+    "title": "Databases",
+    "close": "Close",
+    "back": "Back",
+    "retry": "Try again",
+    "loading": "Loading databases...",
+    "loadFailed": "Could not load your databases.",
+    "genericError": "Something went wrong. Try again.",
+    "networkError": "Could not reach the server. Check your connection and try again.",
+    "sessionExpired": "Your session has expired. Sign in again.",
+    "rateLimited": "Too many attempts. Wait a little and try again.",
+    "listSubtitle": "Databases you own or have been given access to.",
+    "connect": "Connect a database",
+    "createWithAgent": "Create with the agent",
+    "createWithAgentHint": "Connect a database you already have, or ask the agent to create a new managed one for you. The agent will first ask about the name, the description and the size.",
+    "emptyTitle": "No databases yet",
+    "emptyText": "Connect your own PostgreSQL or MySQL database, or ask the agent to create a new one.",
+    "noDescription": "No description",
+    "source_external": "External",
+    "source_managed": "Managed",
+    "engine_postgresql": "PostgreSQL",
+    "engine_mysql": "MySQL",
+    "status_active": "Active",
+    "status_provisioning": "Setting up",
+    "status_limited": "Limited",
+    "status_stopping": "Stopping",
+    "status_stopped": "Stopped",
+    "role_owner": "Owner",
+    "role_reader": "Reader",
+    "role_developer": "Developer",
+    "role_admin": "Admin",
+    "roleUnknown": "Unknown role",
+    "managedPrompt": "I need you to create a database for me. First ask me what it should be called, whether it needs a description, and how much space in megabytes I want reserved for it. Once I have answered, create the database with the parameters I specified.",
+    "connectTitle": "Connect a database",
+    "connectIntro": "Connect a PostgreSQL or MySQL database that you host yourself. The agent will be able to work with it within the permissions you have.",
+    "fieldName": "Name",
+    "fieldNameHint": "The agent refers to the database by this name. Lowercase Latin letters, digits and underscores, starting with a letter.",
+    "fieldDescription": "Description",
+    "fieldDescriptionHint": "Optional. What the database is for; the agent reads it to understand the data.",
+    "fieldEngine": "Database type",
+    "fieldHost": "Host",
+    "fieldPort": "Port",
+    "fieldDatabaseName": "Database name",
+    "fieldUsername": "Username",
+    "fieldPassword": "Password",
+    "sectionConnection": "Connection",
+    "passwordNote": "The password is stored encrypted, is never shown again and is never given to the agent.",
+    "privilegesNote": "Use a database user with only the privileges the agent really needs. The agent works with the database on behalf of this user.",
+    "checkConnection": "Test connection",
+    "checking": "Checking...",
+    "checkOk": "Connection successful.",
+    "cancel": "Cancel",
+    "submitConnect": "Connect",
+    "connecting": "Connecting...",
+    "errRequired": "Fill in this field.",
+    "errName": "Use lowercase Latin letters, digits and underscores, starting with a letter (up to 63 characters).",
+    "errHost": "Enter only the host name or IP address, without a protocol or a path.",
+    "errPort": "Enter a port from 1 to 65535.",
+    "errTooLong": "This value is too long.",
+    "errUserId": "Enter a valid user ID (UUID).",
+    "detailsTitle": "Database",
+    "passwordStored": "Stored encrypted",
+    "connectionHidden": "The connection details are not available with your role.",
+    "labelSpace": "Reserved space",
+    "spaceValue": "{mb} MB",
+    "labelCreated": "Created",
+    "sectionAccess": "Your access",
+    "yourRole": "Your role: {role}",
+    "sectionMembers": "Members",
+    "sectionDanger": "Danger zone",
+    "edit": "Edit",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect this database",
+    "disconnectText": "Zeyrix forgets the connection and deletes the stored password. The data stays on your server.",
+    "disconnectConfirm": "Disconnect “{name}”? Members will lose access to it and the stored password will be deleted. The data on your server is not touched.",
+    "delete": "Delete",
+    "deleteTitle": "Delete this database",
+    "deleteText": "The database and all its data are deleted permanently.",
+    "deleteConfirm": "Delete “{name}” with all its tables and data? This cannot be undone.",
+    "typeNameToConfirm": "Type the name {name} to confirm",
+    "leave": "Leave",
+    "leaveTitle": "Leave this database",
+    "leaveText": "You will lose access to it. The owner can add you again.",
+    "leaveConfirm": "Leave “{name}”? You will lose access to it.",
+    "permissionsAll": "Full access",
+    "permissionsNone": "No permissions",
+    "showLess": "Show less",
+    "showMore": "Show {count} more",
+    "membersEmpty": "Nobody else has access yet.",
+    "removeMember": "Remove",
+    "removeConfirm": "Yes, remove",
+    "addMemberTitle": "Add a member",
+    "userIdLabel": "User ID",
+    "userIdHint": "The ID of the user you want to give access to.",
+    "roleLabel": "Role",
+    "addMember": "Add",
+    "adding": "Adding...",
+    "rolePermissionsHint": "This role gives:",
+    "noRolesInfo": "The roles of this database are not available to you, so a member cannot be added.",
+    "copyId": "Copy ID",
+    "copied": "Copied",
+    "editTitle": "Edit database",
+    "engineLocked": "The type of a connected database cannot be changed.",
+    "renameWarning": "The agent refers to the database by its name. If you rename it, saved requests and tasks that use the old name may stop working.",
+    "connectionChangeNotice": "You are changing where the password is sent. To protect it, enter the current password.",
+    "currentPassword": "Current password",
+    "currentPasswordHint": "Required to change the host, port or username.",
+    "newPassword": "New password",
+    "newPasswordHint": "Leave empty to keep the current password.",
+    "noChanges": "Nothing has changed.",
+    "saveAnyway": "Save without testing",
+    "saveChanges": "Save changes",
+    "saving": "Saving..."
+  },
+  "agentMode": {
+    "title": "Action approval",
+    "lockedInCall": "The mode can't be changed during a call",
+    "manual": {
+      "name": "Manual",
+      "description": "Only you approve every potentially dangerous action."
+    },
+    "auto": {
+      "name": "Auto",
+      "description": "Less critical changes are approved automatically, the most dangerous ones only by you."
+    }
+  },
+  "liveMode": {
+    "title": "Call mode",
+    "lockedInCall": "The mode can't be changed during a call",
+    "agent": {
+      "name": "Agent",
+      "description": "Chloe can search and perform actions."
+    },
+    "talk": {
+      "name": "Talk",
+      "description": "Conversation only, without search or actions."
+    }
+  },
+  "workMode": {
+    "title": "Work mode",
+    "lockedInCall": "The mode can't be changed during a call",
+    "economy": {
+      "name": "Economy",
+      "description": "Lighter models, so credits last longer."
+    },
+    "standard": {
+      "name": "Standard",
+      "description": "Power fits the request."
+    },
+    "max": {
+      "name": "Maximum",
+      "description": "Strongest models of your plan. Uses more credits."
+    }
+  },
+  "turnstile": {
+    "checkFailed": "The check failed.",
+    "networkError": "Network error.",
+    "failed": "Could not create a session.",
+    "blocked": "Could not create a session. Reload the page later.",
+    "attemptsLeft": "{message} Attempts left: {count}.",
+    "signInRequired": "Too many guests are joining right now. Sign in instead.",
+    "rateLimit": "Too many guest accounts were opened from your network. Sign in instead.",
+    "guestsDisabled": "Guest access is switched off. Sign in to continue."
   }
 }

@@ -9,7 +9,16 @@ export type StepStatus =
   | "expired"
   | "forbidden"
   | "cancelled";
-export type StepKind = "tool_call" | "reasoning" | "file_transcribe";
+/**
+ * `retracted_text`: a streamed text block the backend withdrew (e.g. audit found
+ * a false claim). Same payload shape as `reasoning` (withdrawn text in `label`),
+ * but shown collapsed and never part of the answer.
+ */
+export type StepKind =
+  | "tool_call"
+  | "reasoning"
+  | "file_transcribe"
+  | "retracted_text";
 
 export type ToolDetails = {
   auditLogId?: string;
@@ -34,6 +43,12 @@ export interface AgentStep {
   failedGeneration?: FailedGeneration;
   isLast?: boolean;
   isNextReasoning?: boolean;
+  /**
+   * UI only, `retracted_text`: the withdrawn text was being streamed on screen
+   * when the step arrived, so it should fold away with an animation. Not set
+   * when the step is replayed (page reload / resubscribe) or loaded from history.
+   */
+  animateRetract?: boolean;
 }
 
 export type StreamEvent =
@@ -67,6 +82,13 @@ export type StreamEvent =
     }
   | { type: "error"; message: string };
 
+/** What the user decided about one approval. */
+export type ApprovalDecision = {
+  requestId: string;
+  action: "confirm" | "reject";
+  feedback?: string;
+};
+
 export type ApprovalDetails = {
   approvalId: string;
   approvalExpiresAt: string;
@@ -75,7 +97,7 @@ export type ApprovalDetails = {
   actionSummary: string;
   affectRows: number;
   reversible: boolean;
-  paramsPreview: any;
+  paramsPreview: unknown;
   status:
     | "pending"
     | "approved"
@@ -93,7 +115,12 @@ export type Message = {
   text: string;
   attachments?: Attachment[];
   createdAt: string;
+  /** Last server-side change of the object (ISO). */
+  updatedAt?: string;
+  /** Agent work time accumulated by finished phases (approval waits excluded). */
   processingSeconds?: number;
+  /** Client only: epoch ms when the currently running phase started. */
+  phaseStartedAt?: number;
   steps?: AgentStep[];
   streamingReasoning?: string;
   notSent?: boolean;
@@ -104,11 +131,8 @@ export type Message = {
   pendingSkeleton?: boolean;
   /** Present when loaded from ConversationObjectUnion */
   kind?: "message";
-  applyToolUse: (
-    requestId: string,
-    action: "confirm" | "reject",
-    feedback?: string,
-  ) => Promise<void>;
+  /** Sends the decisions about every approval the message waits for, at once. */
+  applyToolUse: (decisions: ApprovalDecision[]) => Promise<void>;
   retrySendMessage?: (
     id: string,
     prompt: string,
@@ -116,6 +140,8 @@ export type Message = {
     deleteFromLocal: boolean,
   ) => void;
   setShouldScroll?: (value: SetStateAction<boolean>) => void;
+  /** Task executions: show the run start time above the message. */
+  showRunTime?: boolean;
 };
 
 export type LiveSessionStatus =
@@ -143,6 +169,12 @@ export type LiveSessionObject = {
   transcription: LiveSessionTranscription[];
   durationSeconds: number;
   createdAt: string;
+  /**
+   * UI only: the card was created locally right after the call ended and the
+   * server state (transcript, agent work) has not been fetched yet. Such a card
+   * is shown with a loading indicator and cannot be expanded.
+   */
+  pending?: boolean;
 };
 
 export type ConversationObjectUnion = (Message & { kind?: "message" }) | LiveSessionObject;
@@ -179,6 +211,11 @@ export type Conversation = {
   scheduleType?: ScheduleType;
   /** UTC ISO datetime of the next planned run (scheduled tasks) */
   nextRunAt?: string | null;
+  /**
+   * Scheduled tasks only: false when the task will never run again
+   * (one-time task already executed, or deactivated). Defaults to true.
+   */
+  isActive?: boolean;
 };
 
 /** @deprecated Use Conversation */

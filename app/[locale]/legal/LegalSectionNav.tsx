@@ -27,6 +27,8 @@ export default function LegalSectionNav() {
       }))
       .filter((section) => section.id && section.title);
 
+    // The sections are read from the rendered page (the DOM is the external system here).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSections(nextSections);
 
     if (!nextSections.length) {
@@ -116,7 +118,7 @@ export default function LegalSectionNav() {
             aria-current={activeId === section.id ? "location" : undefined}
             className={`legal-section-link whitespace-nowrap rounded-full border px-3 py-1.5 text-caption transition ${
               activeId === section.id
-                ? "border-primary bg-primary text-background"
+                ? "border-primary bg-primary text-on-primary"
                 : "border-border text-foreground-secondary hover:border-foreground-muted"
             }`}
           >

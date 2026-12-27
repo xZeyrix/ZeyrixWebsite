@@ -24,7 +24,7 @@ export default function NotFoundScreen({
           {description}
         </p>
         <button
-          className="inline-block mt-6 rounded-lg px-5 py-2 bg-primary text-background hover:cursor-pointer"
+          className="inline-block mt-6 rounded-lg px-5 py-2 bg-primary text-on-primary hover:cursor-pointer"
           onClick={() => router.push("/")}
         >
           {button}

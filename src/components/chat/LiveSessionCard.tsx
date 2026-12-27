@@ -8,6 +8,7 @@ import {
   LiveSessionObject,
   LiveSessionStatus,
   Message,
+  ApprovalDecision,
 } from "@/src/types/chat";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { MessageBubble } from "./MessageBubble";
@@ -38,10 +39,7 @@ function statusTone(status: LiveSessionStatus): string {
 
 type LiveSessionCardProps = {
   session: LiveSessionObject;
-  applyToolUse?: (
-    requestId: string,
-    action: "confirm" | "reject",
-  ) => Promise<void>;
+  applyToolUse?: (decisions: ApprovalDecision[]) => Promise<void>;
 };
 
 export function LiveSessionCard({
@@ -52,8 +50,11 @@ export function LiveSessionCard({
   const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
 
+  // A card that was just created locally has no details yet: it can only be
+  // expanded once the server state has arrived.
   const hasDetails =
-    session.transcription.length > 0 || session.conversation.length > 0;
+    !session.pending &&
+    (session.transcription.length > 0 || session.conversation.length > 0);
 
   const statusLabel = t(`status.${session.status}` as "status.ended");
 
@@ -77,7 +78,8 @@ export function LiveSessionCard({
           className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
             hasDetails ? "hover:bg-elevated/60 hover:cursor-pointer" : ""
           }`}
-          aria-expanded={expanded}
+          aria-expanded={hasDetails ? expanded : undefined}
+          aria-busy={session.pending || undefined}
         >
           <div className="size-9 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
             <WaveformIcon className="size-4 text-primary" />
@@ -104,6 +106,13 @@ export function LiveSessionCard({
                 : ""}
             </p>
           </div>
+
+          {session.pending && (
+            <span
+              aria-hidden
+              className="size-4 shrink-0 animate-spin rounded-full border-2 border-foreground-muted/30 border-t-foreground-muted"
+            />
+          )}
 
           {hasDetails && (
             <ArrowIcon
@@ -132,7 +141,7 @@ export function LiveSessionCard({
                         <div
                           className={`max-w-[90%] rounded-2xl px-3 py-2 text-body ${
                             isUser
-                              ? "bg-primary text-background rounded-tr-sm"
+                              ? "bg-primary text-on-primary rounded-tr-sm"
                               : "bg-elevated text-foreground rounded-tl-sm"
                           }`}
                         >
@@ -178,10 +187,7 @@ function InternalMessage({
   applyToolUse,
 }: {
   message: Message;
-  applyToolUse?: (
-    requestId: string,
-    action: "confirm" | "reject",
-  ) => Promise<void>;
+  applyToolUse?: (decisions: ApprovalDecision[]) => Promise<void>;
 }) {
   const t = useTranslations("liveSession");
 

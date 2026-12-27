@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Message } from "../types/chat";
+import { closePhase } from "../lib/workTime";
 
 type Listener = () => void;
 
@@ -76,6 +77,49 @@ export function updateChatStreamMessages(
 
   session.messages = updater(session.messages);
   emit();
+}
+
+/**
+ * A stream can end (cleanly or not) right after the agent asked for approval
+ * but before the terminal `done` event is applied. The message is then still
+ * `pending` with a step that is `awaiting_approval`, which renders as a tool
+ * that never finishes, hides the approval card and makes callers re-subscribe
+ * to a task that is only waiting for the user.
+ *
+ * If that is the case, settle the message as `approval_required`.
+ * Returns true when the message was settled.
+ */
+export function settleAwaitingApproval(chatId: string): boolean {
+  const live = getStreamMessages(chatId);
+  if (!live) return false;
+  const index = live.findLastIndex((m) => m.role === "assistant");
+  if (index === -1) return false;
+
+  const message = live[index]!;
+  if (message.status !== "pending") return false;
+
+  const awaiting = message.steps?.some(
+    (step) =>
+      step.status === "awaiting_approval" &&
+      step.approvalDetails?.status === "pending",
+  );
+  if (!awaiting) return false;
+
+  updateChatStreamMessages(chatId, (prev) =>
+    prev.map((m, i) =>
+      i === index
+        ? {
+            ...m,
+            status: "approval_required" as const,
+            streamingReasoning: undefined,
+            pendingSkeleton: false,
+            // The wait for the user is not work time: close the phase now.
+            ...closePhase(m),
+          }
+        : m,
+    ),
+  );
+  return true;
 }
 
 export function setChatStreamMessages(chatId: string, messages: Message[]) {

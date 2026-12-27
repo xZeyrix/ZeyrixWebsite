@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { useChats } from "@/src/hooks/useChats";
@@ -10,21 +11,23 @@ import { SidebarConversations } from "@/src/components/sidebar/SidebarConversati
 import ChatClient from "./ChatClient";
 import ChatNotFound from "./ChatNotFound";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
+import ConnectionErrorScreen from "@/src/components/auth/ConnectionErrorScreen";
+import ConnectionCheckingScreen from "@/src/components/auth/ConnectionCheckingScreen";
 import LockIcon from "@/src/icons/lock.svg";
 import { GetAccessModal } from "@/src/components/modals/getAccess";
 import { useTranslations } from "next-intl";
-import ErrorIcon from "@/src/icons/warning.svg";
 import { useChatRoute } from "@/src/hooks/useChatRoute";
 import { ConversationKind } from "@/src/types/chat";
+import { localePath } from "@/src/lib/localePath";
 
 export default function ChatLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("accessDisabled");
-  const connectionErrorT = useTranslations("connectionError");
 
   const {
     chats,
     tasks,
     createChat,
+    createCallChat,
     renameConversation,
     deleteConversation,
     loading,
@@ -34,7 +37,9 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
   const [isGetAccessModalOpen, setIsGetAccessModalOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<ConversationKind>("chat");
 
-  const { state, access, auth, retryAuth } = useConnection();
+  const { state, access, accessReason, auth, anonymous, setLinkOpen } = useConnection();
+  const guestsOff = accessReason === "GUEST_ACCESS_DISABLED";
+  const banner = guestsOff ? "guest" : accessReason === "FREE_TIER_DISABLED" ? "free" : "notActivated";
   const router = useRouter();
   const pathname = usePathname();
   const locale = useLocale();
@@ -48,10 +53,13 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
 
   const route = useChatRoute(pathname);
 
-  // Sync sidebar tab with current route kind
-  useEffect(() => {
-    if (route?.kind) setSidebarView(route.kind);
-  }, [route?.kind]);
+  // Sync the sidebar tab with the kind of the current route (adjusted while rendering, not in an effect)
+  const routeKind = route?.kind;
+  const [syncedRouteKind, setSyncedRouteKind] = useState<ConversationKind | undefined>(undefined);
+  if (routeKind !== syncedRouteKind) {
+    setSyncedRouteKind(routeKind);
+    if (routeKind) setSidebarView(routeKind);
+  }
 
   const isConversationExist = route
     ? route.kind === "chat"
@@ -65,36 +73,11 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
     : undefined;
 
   if (auth === "error") {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-background px-6">
-        <div className="flex max-w-md flex-col items-center gap-4 text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl border border-error/30 bg-error/10 text-2xl text-error">
-            <ErrorIcon className="size-5" />
-          </div>
-          <h1 className="text-h2 text-foreground">
-            {connectionErrorT("title")}
-          </h1>
-          <p className="text-body-sm text-foreground-muted">
-            {connectionErrorT("text")}
-          </p>
-          <button
-            type="button"
-            onClick={retryAuth}
-            className="rounded-xl bg-primary px-5 py-3 text-btn text-background transition hover:bg-primary-hover hover:cursor-pointer"
-          >
-            {connectionErrorT("button")}
-          </button>
-        </div>
-      </div>
-    );
+    return <ConnectionErrorScreen />;
   }
 
   if (auth !== "authenticated") {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-background">
-        <div className="size-8 animate-spin rounded-full border-2 border-border border-t-primary" />
-      </div>
-    );
+    return <ConnectionCheckingScreen />;
   }
 
   return (
@@ -104,23 +87,31 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
       ) : (
         <div className="flex flex-col h-dvh w-full">
           {access === "disabled" && (
-            <div className="bg-warning text-background h-fit flex flex-col sm:flex-row sm:h-12 justify-between items-center shrink-0 px-6 py-1 gap-1">
+            <div className="bg-warning text-on-warning h-fit flex flex-col sm:flex-row sm:h-12 justify-between items-center shrink-0 px-6 py-1 gap-1">
               <div className="flex flex-row gap-3 items-center min-w-0 max-w-full">
                 <LockIcon className="w-fit shrink-0" />
                 <p className="lg:hidden truncate w-full">
-                  {t("notActivatedShort")}
+                  {t(`${banner}Short`)}
                 </p>
                 <p className="hidden lg:inline truncate w-full">
-                  {t("notActivatedLong")}
+                  {t(`${banner}Long`)}
                 </p>
               </div>
 
-              <button
-                className="border shrink-0 border-background text-background text-btn py-1.5 px-3 rounded-lg hover:cursor-pointer hover:bg-border/20"
-                onClick={() => setIsGetAccessModalOpen(true)}
-              >
-                {t("getAccess")}
-              </button>
+              <div className="flex shrink-0 flex-row gap-2">
+                <Link
+                  href={localePath(locale, "/plans/")}
+                  className="border shrink-0 border-on-warning text-on-warning text-btn py-1.5 px-3 rounded-lg hover:bg-border/20"
+                >
+                  {t("viewPlans")}
+                </Link>
+                <button
+                  className="border shrink-0 border-on-warning text-on-warning text-btn py-1.5 px-3 rounded-lg hover:cursor-pointer hover:bg-border/20"
+                  onClick={() => (guestsOff && anonymous ? setLinkOpen(true) : setIsGetAccessModalOpen(true))}
+                >
+                  {guestsOff && anonymous ? t("signIn") : t("getAccess")}
+                </button>
+              </div>
             </div>
           )}
 
@@ -162,10 +153,13 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
                   conversationKind={route?.kind ?? "chat"}
                   isTaskRunning={currentConversation?.isTaskRunning}
                   nextRunAt={currentConversation?.nextRunAt}
+                  scheduleType={currentConversation?.scheduleType}
+                  isActive={currentConversation?.isActive}
                   onTaskStreamEnded={() => {
                     void refreshTasks();
                   }}
                   createChat={createChat}
+                  createCallChat={createCallChat}
                   creatingChat={creating}
                   openContactModal={() => setIsGetAccessModalOpen(true)}
                 />

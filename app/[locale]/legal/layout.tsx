@@ -2,7 +2,6 @@ import { ReactNode } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { Header } from "@/src/components/header/main";
 import { Footer } from "@/src/components/footer/main";
-import { OpenAgentButton } from "@/src/components/reusable/buttons";
 import LegalSectionNav from "./LegalSectionNav";
 
 export default async function LegalLayout({
@@ -20,7 +19,6 @@ export default async function LegalLayout({
       <Header />
       <LegalSectionNav />
       <main className="legal-content">{children}</main>
-      <OpenAgentButton />
       <Footer />
     </div>
   );

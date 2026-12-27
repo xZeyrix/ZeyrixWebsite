@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSidebar } from "./SidebarContext";
 import { apiFetch } from "@/src/lib/api";
 import { useConnection } from "@/src/components/auth/ConnectionContext";
+import SparklesIcon from "@/src/icons/sparkles.svg";
+import TelegramIcon from "@/src/icons/telegram.svg";
+import { localePath } from "@/src/lib/localePath";
 
 type User = {
   id: number;
@@ -22,11 +26,13 @@ export function SidebarFooter() {
   const t = useTranslations("sidebarFooter");
   const locale = useLocale();
   const router = useRouter();
-  const { setAuth, setAccess, username } = useConnection();
+  const { setAuth, setAccess, username, anonymous, setAnonymous, setLinkOpen, setSettingsOpen } =
+    useConnection();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLButtonElement>(null);
 
   const user: User = {
     id: 1,
@@ -68,6 +74,7 @@ export function SidebarFooter() {
     } finally {
       setMenuOpen(false);
       setAccess("disabled");
+      setAnonymous(false);
       setAuth("needs_auth");
       setLoggingOut(false);
       router.replace(getLoginPath(locale));
@@ -95,6 +102,62 @@ export function SidebarFooter() {
           "
           role="menu"
         >
+          {anonymous && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setLinkOpen(true);
+              }}
+              className="
+                w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+                text-left text-body-sm text-foreground-secondary
+                hover:bg-border/40 hover:cursor-pointer
+              "
+            >
+              <TelegramIcon className="size-4 shrink-0" aria-hidden />
+              <span>{t("linkAccount")}</span>
+            </button>
+          )}
+          <Link
+            role="menuitem"
+            href={localePath(locale, "/plans/")}
+            onClick={() => setMenuOpen(false)}
+            className="
+              w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+              text-left text-body-sm text-foreground-secondary
+              hover:bg-border/40 hover:cursor-pointer
+            "
+          >
+            <SparklesIcon className="size-4 shrink-0" aria-hidden />
+            <span>{t("plans")}</span>
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false);
+              // This item goes away with the menu: the settings give the focus back to the account button.
+              accountRef.current?.focus();
+              setSettingsOpen(true);
+            }}
+            className="
+              w-full flex items-center gap-3 rounded-lg px-3 py-2.5
+              text-left text-body-sm text-foreground-secondary
+              hover:bg-border/40 hover:cursor-pointer
+            "
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-4 shrink-0" aria-hidden>
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{t("settings")}</span>
+          </button>
           <button
             type="button"
             role="menuitem"
@@ -139,6 +202,7 @@ export function SidebarFooter() {
       )}
 
       <button
+        ref={accountRef}
         type="button"
         onClick={() => setMenuOpen((v) => !v)}
         className={`
@@ -152,6 +216,8 @@ export function SidebarFooter() {
       >
         <div className="size-8 rounded-full overflow-hidden bg-surface border border-border shrink-0 flex items-center justify-center">
           {user.avatar ? (
+            // The avatar is an external picture of the account, which the static export cannot optimize.
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={user.avatar}
               alt={user.name}

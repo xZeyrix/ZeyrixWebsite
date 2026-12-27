@@ -13,7 +13,7 @@ import {
   SetStateAction,
 } from "react";
 import { useConnection } from "../components/auth/ConnectionContext";
-import { AccessInfoModalStatus } from "../components/modals/accessInfo";
+import { AccessInfoModalStatus, accessModalFor } from "../components/modals/accessInfo";
 import { apiFetch } from "../lib/api";
 import {
   isChatStreaming,
@@ -21,10 +21,9 @@ import {
 } from "./chatStreamStore";
 import {
   resubscribeRunningTasks,
-  subscribeToChatTask,
 } from "../lib/chatTaskStream";
 
-function normalizeConversation(raw: any): Conversation {
+function normalizeConversation(raw: Record<string, unknown>): Conversation {
   const scheduleRaw = raw.scheduleType ?? raw.schedule_type ?? undefined;
   const scheduleType: ScheduleType | undefined =
     scheduleRaw === "once" || scheduleRaw === "recurring"
@@ -41,11 +40,12 @@ function normalizeConversation(raw: any): Conversation {
 
   return {
     id: String(raw.id),
-    title: raw.title ?? "",
-    updatedAt: raw.updatedAt ?? raw.updated_at ?? new Date().toISOString(),
+    title: typeof raw.title === "string" ? raw.title : "",
+    updatedAt: String(raw.updatedAt ?? raw.updated_at ?? new Date().toISOString()),
     isTaskRunning: Boolean(raw.isTaskRunning ?? raw.is_task_running ?? false),
     scheduleType,
     nextRunAt,
+    isActive: Boolean(raw.isActive ?? raw.is_active ?? true),
   };
 }
 
@@ -56,9 +56,6 @@ export function useChats() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const { state, auth } = useConnection();
-
-  const tasksRef = useRef<Conversation[]>([]);
-  tasksRef.current = tasks;
 
   const markTaskRunning = useCallback(
     (conversationId: string, running: boolean) => {
@@ -149,42 +146,6 @@ export function useChats() {
     loadConversations();
   }, [state, auth, markTaskRunning, refreshTasks]);
 
-  useEffect(() => {
-    function onVisibility() {
-      if (document.visibilityState !== "visible") return;
-
-      const resubscribe = (
-        items: Conversation[],
-        kind: ConversationKind,
-      ) => {
-        for (const item of items) {
-          if (item.isTaskRunning && !isChatStreaming(item.id)) {
-            void subscribeToChatTask(item.id, kind, {
-              forceRunning: true,
-              onEnded: (conversationId) => {
-                markTaskRunning(conversationId, false);
-                if (kind === "task") void refreshTasks();
-              },
-            });
-          }
-        }
-      };
-
-      setChats((prev) => {
-        resubscribe(prev, "chat");
-        return prev;
-      });
-      setTasks((prev) => {
-        resubscribe(prev, "task");
-        return prev;
-      });
-    }
-
-    document.addEventListener("visibilitychange", onVisibility);
-    return () =>
-      document.removeEventListener("visibilitychange", onVisibility);
-  }, [markTaskRunning, refreshTasks]);
-
   const createChat = useCallback(
     async (
       userPrompt: string,
@@ -211,9 +172,11 @@ export function useChats() {
         if (!res.ok) {
           const error = await res.json();
 
-          if (error.code === "INVITE_REQUIRED") {
-            setModalState(error.detail);
-            setComposeError("forbidden");
+          const accessModal = accessModalFor(error.code, error.detail);
+          if (accessModal) {
+            setModalState(accessModal);
+            // The notice under the input says the access is over: the other reasons are told by the modal alone.
+            if (accessModal.code === "CREDITS_EXHAUSTED") setComposeError("forbidden");
           }
 
           throw new Error(error.code);
@@ -227,7 +190,7 @@ export function useChats() {
         const error =
           err instanceof Error ? err.message : "Failed to create a chat";
 
-        if (error !== "INVITE_REQUIRED") {
+        if (accessModalFor(error, null) === null) {
           setComposeError("chat-not-created");
         }
 
@@ -239,6 +202,40 @@ export function useChats() {
     },
     [],
   );
+
+  /**
+   * Creates an empty chat for a voice call started from a new chat. Unlike
+   * createChat there is no first message, so no task is started and the chat
+   * is not marked as running.
+   */
+  const createCallChat = useCallback(async (title: string): Promise<string> => {
+    setError(null);
+
+    try {
+      const res = await apiFetch("/api/conversations/create", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "chat",
+          title,
+          user_prompt: "",
+        }),
+      });
+
+      if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+
+      const data = normalizeConversation(await res.json());
+      setChats((prev) => [data, ...prev]);
+
+      return data.id;
+    } catch (err) {
+      const error =
+        err instanceof Error ? err.message : "Failed to create a chat";
+      setError(error);
+      throw err;
+    }
+  }, []);
 
   const renameConversation = useCallback(
     async (
@@ -338,6 +335,7 @@ export function useChats() {
     chats,
     tasks,
     createChat,
+    createCallChat,
     renameConversation,
     deleteConversation,
     renameChat,

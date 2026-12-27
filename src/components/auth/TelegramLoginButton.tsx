@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import TelegramIcon from "@/src/icons/telegram.svg";
 import { apiFetch } from "@/src/lib/api";
 import { useLocale, useTranslations } from "next-intl";
+import { getClientTimezone } from "@/src/lib/timezone";
+import { AUTH_BUTTON_CLASS } from "./authButton";
+import { useTurnstileReady, type TurnstileController } from "./Turnstile";
+import { useBackFromRedirect } from "@/src/hooks/useBackFromRedirect";
+import { getDeviceId } from "@/src/lib/deviceId";
+import { signInErrorKey } from "@/src/lib/signInError";
 
 declare global {
   interface Window {
@@ -20,7 +26,7 @@ declare global {
   }
 }
 
-interface TelegramUser {
+export interface TelegramUser {
   id: number;
   first_name: string;
   last_name?: string;
@@ -31,8 +37,14 @@ interface TelegramUser {
 }
 
 interface TelegramLoginButtonProps {
-  onSuccess: () => void;
+  turnstile: TurnstileController;
+  onSuccess?: () => void;
   onError?: (message: string) => void;
+  // Takes over what is done with the Telegram data (linking a guest account). The caller then also reads the result
+  // of the redirect flow, from the address marked with `returnParam`.
+  onAuth?: (user: TelegramUser) => Promise<void>;
+  returnParam?: string;
+  label?: string;
 }
 
 const BOT_ID = process.env.NEXT_PUBLIC_TELEGRAM_BOT_ID;
@@ -43,7 +55,7 @@ function isTelegramInAppBrowser() {
   return Boolean(window.Telegram?.WebApp) || /Telegram/i.test(ua);
 }
 
-function readTelegramAuthFromHash(): TelegramUser | null {
+export function readTelegramAuthFromHash(): TelegramUser | null {
   if (typeof window === "undefined") return null;
   const hash = window.location.hash?.replace(/^#/, "");
   if (!hash) return null;
@@ -61,29 +73,34 @@ function readTelegramAuthFromHash(): TelegramUser | null {
   }
 }
 
-function clearTelegramAuthHash() {
+export function clearTelegramAuthHash() {
   if (typeof window === "undefined") return;
   const { pathname, search } = window.location;
   window.history.replaceState(null, "", `${pathname}${search}`);
 }
 
-function getClientTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
 export default function TelegramLoginButton({
+  turnstile,
   onSuccess,
   onError,
+  onAuth,
+  returnParam,
+  label,
 }: TelegramLoginButtonProps) {
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const t = useTranslations("login");
   const locale = useLocale();
+  const ready = useTurnstileReady(turnstile);
+  const leaving = useRef(false);
+
+  useBackFromRedirect(() => {
+    if (!leaving.current) return;
+    leaving.current = false;
+    setLoading(false);
+    setError(t("authCancelled", { name: "Telegram" }));
+  });
 
   async function handleAuth(user: TelegramUser | false) {
     if (!user) {
@@ -94,22 +111,32 @@ export default function TelegramLoginButton({
       return;
     }
 
+    if (onAuth) {
+      await onAuth(user);
+      setLoading(false);
+      return;
+    }
+
     try {
+      const turnstileToken = await turnstile.take();
+      const deviceId = getDeviceId();
       const res = await apiFetch("/api/auth/telegram", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(deviceId ? { "X-Device-Id": deviceId } : {}) },
         body: JSON.stringify({
           ...user,
           locale,
           timezone: getClientTimezone(),
+          turnstile_token: turnstileToken,
         }),
       });
 
       if (res.ok) {
-        onSuccess();
+        onSuccess?.();
       } else {
-        const msg = t("authFailed", { name: "Telegram" });
+        const key = await signInErrorKey(res);
+        const msg = key ? t(key) : t("authFailed", { name: "Telegram" });
         setError(msg);
         onError?.(msg);
       }
@@ -123,10 +150,13 @@ export default function TelegramLoginButton({
   }
 
   useEffect(() => {
+    if (onAuth) return;
     const user = readTelegramAuthFromHash();
     if (!user) return;
 
     clearTelegramAuthHash();
+    // The login result comes back in the URL hash, which only the browser knows: it is external state to sync with.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError(null);
     void handleAuth(user);
@@ -135,7 +165,9 @@ export default function TelegramLoginButton({
 
   function startLoginViaRedirect(botId: string) {
     const origin = window.location.origin;
-    const returnTo = window.location.href.split("#")[0];
+    const back = new URL(window.location.href.split("#")[0]);
+    if (returnParam) back.searchParams.set(returnParam, "1");
+    const returnTo = back.toString();
 
     const url = new URL("https://oauth.telegram.org/auth");
     url.searchParams.set("bot_id", botId);
@@ -143,6 +175,7 @@ export default function TelegramLoginButton({
     url.searchParams.set("request_access", "write");
     url.searchParams.set("return_to", returnTo);
 
+    leaving.current = true;
     window.location.assign(url.toString());
   }
 
@@ -172,22 +205,23 @@ export default function TelegramLoginButton({
       <Script
         src="https://telegram.org/js/telegram-widget.js?22"
         strategy="afterInteractive"
-        onLoad={() => setScriptLoaded(true)}
+        onReady={() => setScriptLoaded(true)}
       />
 
       <button
         onClick={() => BOT_ID && startLogin(BOT_ID)}
         disabled={
           loading ||
+          !ready ||
           !BOT_ID ||
           (!isTelegramInAppBrowser() && !scriptLoaded)
         }
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2AABEE] px-5 py-3 text-sm font-medium text-foreground transition hover:bg-[#229ED9] disabled:cursor-not-allowed disabled:opacity-50 hover:cursor-pointer"
+        className={AUTH_BUTTON_CLASS}
       >
         <TelegramIcon className="size-5" />
         {loading
           ? t("authInProgress")
-          : t("authViaService", { name: "Telegram" })}
+          : (label ?? t("authViaService", { name: "Telegram" }))}
       </button>
 
       {error && <p className="text-caption text-error mt-2">{error}</p>}

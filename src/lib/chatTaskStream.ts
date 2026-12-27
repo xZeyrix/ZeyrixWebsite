@@ -7,6 +7,9 @@ import {
 } from "../types/chat";
 import { apiFetch, apiUrl } from "./api";
 import { cacheGeneratedFileIds } from "./FileCache";
+import { isLiveRetraction, mergeStep, mergeStepList } from "./stepMerge";
+import { closePhase, currentWorkSeconds } from "./workTime";
+import { normalizeErrorText } from "./streamError";
 import {
   abortChatStream,
   endChatStream,
@@ -14,6 +17,7 @@ import {
   isChatStreaming,
   notifyTaskRunning,
   setLastStreamSnapshot,
+  settleAwaitingApproval,
   startChatStream,
   updateChatStreamMessages,
 } from "../hooks/chatStreamStore";
@@ -73,22 +77,32 @@ export function applyStreamEvent(
       updateMessage((message) => {
         const steps = message.steps ?? [];
         const label =
-          event.kind === "reasoning" && !event.label
+          (event.kind === "reasoning" || event.kind === "retracted_text") &&
+          !event.label
             ? (message.streamingReasoning ?? incoming.label)
             : incoming.label;
-        const newStep = { ...incoming, label };
+        const newStep = {
+          ...incoming,
+          label,
+          ...(event.kind === "retracted_text" &&
+          isLiveRetraction(message.streamingReasoning, event.label)
+            ? { animateRetract: true }
+            : {}),
+        };
         const existingIdx = steps.findIndex((s) => s.id === event.id);
         const nextSteps =
           existingIdx >= 0
             ? steps.map((s, i) =>
-                i === existingIdx ? { ...s, ...newStep } : s,
+                i === existingIdx ? mergeStep(s, newStep) : s,
               )
             : [...steps, newStep];
 
         return {
           ...message,
           streamingReasoning:
-            event.kind === "reasoning" ? undefined : message.streamingReasoning,
+            event.kind === "reasoning" || event.kind === "retracted_text"
+              ? undefined
+              : message.streamingReasoning,
           steps: nextSteps,
         };
       });
@@ -100,13 +114,12 @@ export function applyStreamEvent(
         ...message,
         steps: (message.steps ?? []).map((step) =>
           step.id === event.id
-            ? {
-                ...step,
+            ? mergeStep(step, {
                 status: event.status,
                 approvalDetails: event.approvalDetails,
                 toolDetails: event.toolDetails,
                 failedGeneration: event.failedGeneration,
-              }
+              })
             : step,
         ),
       }));
@@ -127,9 +140,10 @@ export function applyStreamEvent(
         text: event.content,
         streamingReasoning: undefined,
         // done всегда несёт полный список шагов после переподписки
-        steps: event.steps ?? message.steps ?? [],
-        processingSeconds:
-          (message.processingSeconds ?? 0) + event.processingSeconds,
+        steps: event.steps
+          ? mergeStepList(message.steps, event.steps)
+          : (message.steps ?? []),
+        ...closePhase(message, event.processingSeconds),
         attachments: mergeAttachments(
           message.attachments,
           files.map(generatedFileToAttachment),
@@ -143,8 +157,9 @@ export function applyStreamEvent(
       updateMessage((message) => ({
         ...message,
         status: "error",
-        text: event.message,
+        text: normalizeErrorText(event.message),
         streamingReasoning: undefined,
+        ...closePhase(message),
       }));
       break;
   }
@@ -235,13 +250,18 @@ export async function streamAI(
     try {
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        buffer += chunk;
-
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
+        let lines: string[];
+        if (done) {
+          // The last event may arrive without a trailing newline.
+          buffer += decoder.decode();
+          if (buffer.trim()) buffer += "\n";
+          lines = buffer.split("\n");
+          buffer = "";
+        } else {
+          buffer += decoder.decode(value, { stream: true });
+          lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+        }
 
         for (const line of lines) {
           const trimmed = line.trim();
@@ -253,6 +273,8 @@ export async function streamAI(
           const event: StreamEvent = JSON.parse(data);
           onEvent(event);
         }
+
+        if (done) break;
       }
     } catch (err) {
       if (isAbortError(err)) throw err;
@@ -293,6 +315,8 @@ function normalizeMessage(
 
   return {
     ...message,
+    updatedAt:
+      message.updatedAt ?? (message as { updated_at?: string }).updated_at,
     steps: message.steps ?? [],
     attachments: [
       ...rawAttachments.map((attachment) => {
@@ -362,6 +386,24 @@ function mergeAttachments(
     map.set(att.fileId, att);
   }
   return Array.from(map.values());
+}
+
+/**
+ * True when an assistant message created at/after `nextRunAt` has already
+ * left the `pending` state. Pending messages are the live run, not a result.
+ */
+export function hasFinishedExecutionForRun(
+  messages: Message[],
+  nextRunAt: string | null | undefined,
+): boolean {
+  if (!nextRunAt) return false;
+  const runAtMs = new Date(nextRunAt).getTime();
+  if (Number.isNaN(runAtMs)) return false;
+  return messages.some((m) => {
+    if (m.role !== "assistant" || m.status === "pending") return false;
+    const created = new Date(m.createdAt).getTime();
+    return !Number.isNaN(created) && created >= runAtMs;
+  });
 }
 
 /** Prevent parallel subscribe storms for the same conversation */
@@ -472,20 +514,13 @@ export async function subscribeToChatTask(
     // ignore preload errors; stream will still start
   }
 
-  // If this scheduled run already has an execution, do not open a stream.
-  if (options.nextRunAt) {
-    const runAtMs = new Date(options.nextRunAt).getTime();
-    if (!Number.isNaN(runAtMs)) {
-      const alreadyExecuted = initialMessages.some((m) => {
-        const created = new Date(m.createdAt).getTime();
-        return !Number.isNaN(created) && created >= runAtMs;
-      });
-      if (alreadyExecuted) {
-        subscribeInFlight.delete(conversationId);
-        options.signal?.removeEventListener("abort", onExternalAbort);
-        return "already_executed";
-      }
-    }
+  // If this scheduled run already has a finished execution, do not open a
+  // stream. A still-pending assistant message is the run itself (the backend
+  // creates it as soon as the run starts) - that is what we subscribe to.
+  if (hasFinishedExecutionForRun(initialMessages, options.nextRunAt)) {
+    subscribeInFlight.delete(conversationId);
+    options.signal?.removeEventListener("abort", onExternalAbort);
+    return "already_executed";
   }
 
   let last = initialMessages[initialMessages.length - 1];
@@ -509,7 +544,14 @@ export async function subscribeToChatTask(
   // Exception: forceRunning (isTaskRunning from list API) — user already
   // decided; objects may still lag as approval_required until stream updates.
   if (last?.role === "assistant" && last.status === "approval_required") {
-    if (!options.forceRunning) {
+    // Still waiting for the user's decision: there is no running task to
+    // subscribe to, even if the server flag says otherwise.
+    const waitingForUser = last.steps?.some(
+      (step) =>
+        step.status === "awaiting_approval" &&
+        step.approvalDetails?.status === "pending",
+    );
+    if (!options.forceRunning || waitingForUser) {
       subscribeInFlight.delete(conversationId);
       options.signal?.removeEventListener("abort", onExternalAbort);
       notifyTaskRunning(conversationId, false);
@@ -521,6 +563,9 @@ export async function subscribeToChatTask(
             ...m,
             status: "pending" as const,
             pendingSkeleton: true,
+            // updatedAt is from the moment the approval was requested; do not
+            // count the time spent waiting for the user as work time.
+            updatedAt: new Date().toISOString(),
           }
         : m,
     );
@@ -631,6 +676,9 @@ export async function subscribeToChatTask(
     subscribeInFlight.delete(conversationId);
     options.signal?.removeEventListener("abort", onExternalAbort);
 
+    // Stream closed on an approval request without a terminal event.
+    if (result !== "aborted") settleAwaitingApproval(conversationId);
+
     const live = getStreamMessages(conversationId);
     if (live?.length) {
       setLastStreamSnapshot(conversationId, live);
@@ -694,17 +742,14 @@ export async function cancelChatTask(
     );
     return prev.map((message, i) => {
       if (i === asstIndex) {
-        const elapsedSec = Math.max(
-          message.processingSeconds ?? 0,
-          (Date.now() - new Date(message.createdAt).getTime()) / 1000,
-        );
         return {
           ...message,
           status: "error" as const,
           text: stoppedPayload,
           streamingReasoning: undefined,
           pendingSkeleton: false,
-          processingSeconds: Number.isFinite(elapsedSec) ? elapsedSec : message.processingSeconds,
+          processingSeconds: currentWorkSeconds(message),
+          phaseStartedAt: undefined,
         };
       }
       // Enable retry on the preceding user message (without "not sent" label)

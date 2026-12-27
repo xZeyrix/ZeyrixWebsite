@@ -362,11 +362,15 @@ export function AttachmentCard({ attachment, onRemove }: AttachmentCardProps) {
   useEffect(() => {
     if (!isImage) return;
     const url = URL.createObjectURL(file);
+    // The object URL is a browser resource that has to be created and revoked together with the effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSrc(url);
     return () => URL.revokeObjectURL(url);
   }, [file, isImage]);
 
   return <div className="bg-elevated border border-border rounded-lg w-30 h-30 shrink-0 relative group">
+    {/* A local object URL cannot be optimized by next/image */}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
     {isImage && src ? <img src={src} alt={file.name} className="h-full w-full rounded-lg object-cover" /> :
       <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-3 py-2">
         <FileIcon className="size-4 text-foreground" />
@@ -454,7 +458,7 @@ function GeneratedIdlePlaceholder({
           <p className="text-[10px] text-foreground-muted">{sizeLabel}</p>
         </>
       )}
-      <span className="absolute right-1.5 top-1.5 rounded-full border border-border bg-background/90 p-1 text-primary shadow-sm group-hover:bg-primary group-hover:text-background transition-colors">
+      <span className="absolute right-1.5 top-1.5 rounded-full border border-border bg-background/90 p-1 text-primary shadow-sm group-hover:bg-primary group-hover:text-on-primary transition-colors">
         <DownloadIcon className="size-3" />
       </span>
     </button>

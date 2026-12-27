@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The name of the job is the name of the required check of the branch rule: renaming it means updating the rule.
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Made-up values: the build only checks that the site compiles, nothing is deployed from it.
+    env:
+      NEXT_PUBLIC_BACKEND_API_URL: http://localhost:8000/v1
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      NEXT_PUBLIC_TELEGRAM_BOT_ID: "1"
+      NEXT_PUBLIC_TELEGRAM_USERNAME: ci
+      NEXT_PUBLIC_WHATSAPP_PHONE: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.18.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      # next-env.d.ts is not in git: typegen writes it, and the types of the routes
+      - run: pnpm exec next typegen
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm build
