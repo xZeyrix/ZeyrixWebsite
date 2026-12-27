@@ -15,6 +15,9 @@ interface ConnectionContextValue {
   username: string | null;
   // A guest account: nothing is linked to it yet.
   anonymous: boolean;
+  // When the account that waits for deletion is removed for good.
+  deletionDate: string | null;
+  setDeletionDate: (s: string | null) => void;
   // The dialog that links Telegram or Google to a guest account.
   linkOpen: boolean;
   auth: AuthState;
@@ -39,6 +42,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
   const [anonymous, setAnonymous] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [deletionDate, setDeletionDate] = useState<string | null>(null);
 
   function retryAuth() {
     setAuth("checking");
@@ -54,6 +58,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         setAccessReason,
         username,
         anonymous,
+        deletionDate,
+        setDeletionDate,
         linkOpen,
         auth,
         setState,

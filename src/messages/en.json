@@ -1,4 +1,12 @@
 {
+  "accountRestore": {
+    "title": "This account is being deleted",
+    "description": "It will be removed for good on {date}. Restore it to keep your chats, files and databases.",
+    "guestWarning": "This is a guest account: if you sign out, you will not be able to restore it.",
+    "restore": "Restore account",
+    "signOut": "Sign out",
+    "failed": "Could not restore the account. Try again."
+  },
   "accountLink": {
     "blocked": "This account is blocked.",
     "pendingDeletion": "This account is being deleted. Sign in to it to restore it.",
