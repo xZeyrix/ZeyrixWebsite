@@ -5,6 +5,7 @@ import { wsUrl } from "../lib/api";
 import { getAgentMode } from "../lib/agentMode";
 import { getWorkMode } from "@/src/lib/workMode";
 import { getLiveMode } from "@/src/lib/liveMode";
+import { floatTo16BitPCM } from "../lib/pcm";
 
 export type LiveCallStatus =
   | "idle"
@@ -97,16 +98,6 @@ function appendOrUpdateTurn(
     ...turns,
     { id: crypto.randomUUID(), role, text: mergeTranscript("", incoming) },
   ];
-}
-
-function floatTo16BitPCM(float32: Float32Array): ArrayBuffer {
-  const buffer = new ArrayBuffer(float32.length * 2);
-  const view = new DataView(buffer);
-  for (let i = 0; i < float32.length; i++) {
-    const s = Math.max(-1, Math.min(1, float32[i]!));
-    view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-  }
-  return buffer;
 }
 
 const MONITOR_INTERVAL_MS = 100;

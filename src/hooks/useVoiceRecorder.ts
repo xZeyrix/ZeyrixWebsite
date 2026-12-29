@@ -1,34 +1,55 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } from "react";
+import { AccessInfoModalStatus, accessModalFor } from "../components/modals/accessInfo";
+import { wsUrl } from "../lib/api";
+import { downsample, floatTo16BitPCM } from "../lib/pcm";
 
-interface UseVoiceRecorderOptions {
-  onRecordingFinished?: (blob: Blob) => void | Promise<void>;
+/** What WS /ai/transcribe takes. */
+const SAMPLE_RATE = 16000;
+const MAX_POINTS = 100; // меньше столбиков — спокойнее
+const UPDATE_INTERVAL = 150; // мс между обновлениями UI
+const SMOOTHING = 0.9; // чем выше — тем плавнее
+
+interface Session {
+  ws: WebSocket | null;
+  stream: MediaStream;
+  audioContext: AudioContext | null;
+  /** Said while the socket was still connecting. */
+  pending: (ArrayBuffer | string)[];
+  stopped: boolean;
 }
 
-export function useVoiceRecorder({
-  onRecordingFinished,
-}: UseVoiceRecorderOptions = {}) {
+type ServerMessage =
+  | { type: "transcript"; text: string; interim: string }
+  | { type: "processing" }
+  | { type: "final"; text: string }
+  | { type: "error"; error_code: string; status_code: number; detail: string | null };
+
+type MicrophoneError = "denied" | "not-found" | "unavailable" | "server-error" | "forbidden" | null;
+
+function send(session: Session, data: ArrayBuffer | string) {
+  if (session.ws?.readyState === WebSocket.OPEN) session.ws.send(data);
+  else if (session.ws?.readyState === WebSocket.CONNECTING) session.pending.push(data);
+}
+
+function stopCapture(session: Session) {
+  session.stream.getTracks().forEach((track) => track.stop());
+  session.audioContext?.close().catch(() => {});
+  session.audioContext = null;
+}
+
+/**
+ * Dictation over WS /ai/transcribe. The text arrives while the user speaks when the server has a model that streams,
+ * otherwise all at once after the recording is stopped.
+ */
+export function useVoiceRecorder(setModalState: Dispatch<SetStateAction<AccessInfoModalStatus | null>>) {
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const isRecordingAbortedRef = useRef(false);
-  
-  const [microphoneError, setMicrophoneError] = useState<
-    "denied" | "not-found" | "unavailable" | "server-error" | "forbidden" | null
-  >(null);
-
+  const [microphoneError, setMicrophoneError] = useState<MicrophoneError>(null);
   const [waveform, setWaveform] = useState<number[]>([]);
-  const MAX_POINTS = 100; // меньше столбиков — спокойнее
-  const UPDATE_INTERVAL = 150; // мс между обновлениями UI
-  const SMOOTHING = 0.9; // чем выше — тем плавнее
 
-  const lastUpdateRef = useRef(0);
-  const lastValueRef = useRef(0);
-
-  const streamRef = useRef<MediaStream | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-
-  const chunksRef = useRef<Blob[]>([]);
+  const sessionRef = useRef<Session | null>(null);
+  const startingRef = useRef(false);
+  const mountedRef = useRef(true);
   const animationFrameRef = useRef<number | null>(null);
 
   const stopAnimation = useCallback(() => {
@@ -36,61 +57,48 @@ export function useVoiceRecorder({
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
     }
+    setWaveform([]);
   }, []);
 
-  const cleanup = useCallback(async () => {
+  /** Ends the session, whatever it was doing. */
+  const finish = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    sessionRef.current = null;
     stopAnimation();
-
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-
-    if (audioContextRef.current) {
-      await audioContextRef.current.close();
-    }
-
-    streamRef.current = null;
-    recorderRef.current = null;
-    analyserRef.current = null;
-    audioContextRef.current = null;
-
-    setWaveform([]);
+    stopCapture(session);
+    session.ws?.close();
+    setIsRecording(false);
+    setIsTranscribing(false);
   }, [stopAnimation]);
 
-  const updateVolume = useCallback(() => {
-    // A declaration of its own, so that the frame can ask for the next frame of itself.
-    function tick() {
-    const analyser = analyserRef.current;
-    if (!analyser) return;
-
+  const drawVolume = useCallback((analyser: AnalyserNode) => {
     const buffer = new Uint8Array(analyser.fftSize);
-    analyser.getByteTimeDomainData(buffer);
+    let lastUpdate = 0;
+    let lastValue = 0;
 
-    let sum = 0;
-    for (const value of buffer) {
-      const normalized = (value - 128) / 128;
-      sum += normalized * normalized;
-    }
-    const rms = Math.sqrt(sum / buffer.length);
+    function tick() {
+      analyser.getByteTimeDomainData(buffer);
 
-    // усиление тихих звуков
-    let level = Math.min(rms * 1.2, 1);
-    level = Math.pow(level, 0.8);
+      let sum = 0;
+      for (const value of buffer) {
+        const normalized = (value - 128) / 128;
+        sum += normalized * normalized;
+      }
+      // усиление тихих звуков
+      const level = Math.pow(Math.min(Math.sqrt(sum / buffer.length) * 1.2, 1), 0.8);
 
-    // сглаживание
-    const smoothed = lastValueRef.current * SMOOTHING + level * (1 - SMOOTHING);
-    lastValueRef.current = smoothed;
+      // сглаживание
+      const smoothed = lastValue * SMOOTHING + level * (1 - SMOOTHING);
+      lastValue = smoothed;
 
-    const now = performance.now();
+      const now = performance.now();
+      if (now - lastUpdate >= UPDATE_INTERVAL) {
+        lastUpdate = now;
+        setWaveform((prev) => [...prev, smoothed].slice(-MAX_POINTS));
+      }
 
-    if (now - lastUpdateRef.current >= UPDATE_INTERVAL) {
-      lastUpdateRef.current = now;
-
-      setWaveform((prev) => {
-        const next = [...prev, smoothed];
-        return next.slice(-MAX_POINTS);
-      });
-    }
-
-    animationFrameRef.current = requestAnimationFrame(tick);
+      animationFrameRef.current = requestAnimationFrame(tick);
     }
 
     tick();
@@ -156,78 +164,84 @@ export function useVoiceRecorder({
     };
   }, []);
 
-  const startRecording = useCallback(async () => {
-    if (isRecording) return;
-
-    isRecordingAbortedRef.current = false;
+  /** `onText` gets the whole transcript so far, every time it changes. */
+  const startRecording = useCallback(async (onText: (text: string) => void) => {
+    if (startingRef.current || sessionRef.current) return;
+    startingRef.current = true;
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       setMicrophoneError(null);
 
+      const session: Session = { ws: null, stream, audioContext: null, pending: [], stopped: false };
+      sessionRef.current = session;
+
       const audioContext = new AudioContext();
+      session.audioContext = audioContext;
       const source = audioContext.createMediaStreamSource(stream);
       const analyser = audioContext.createAnalyser();
-
       analyser.fftSize = 1024;
-
       source.connect(analyser);
 
-      const recorder = new MediaRecorder(stream);
+      const ws = new WebSocket(wsUrl("/ai/transcribe"));
+      session.ws = ws;
 
-      chunksRef.current = [];
+      ws.onopen = () => {
+        session.pending.splice(0).forEach((data) => ws.send(data));
+      };
 
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          chunksRef.current.push(event.data);
+      ws.onmessage = (event) => {
+        if (sessionRef.current !== session) return;
+        const message: ServerMessage = JSON.parse(event.data as string);
+
+        if (message.type === "transcript") {
+          onText(`${message.text} ${message.interim}`.trim());
+        } else if (message.type === "final") {
+          onText(message.text);
+          finish();
+        } else if (message.type === "error") {
+          const accessModal = accessModalFor(message.error_code, message.detail);
+          if (accessModal) setModalState(accessModal);
+
+          if (message.status_code === 401) setMicrophoneError("forbidden");
+          // Credits, limits and a busy service: the modal has said it already.
+          else if (![402, 429, 503].includes(message.status_code)) setMicrophoneError("server-error");
+          finish();
         }
       };
 
-      recorder.onstop = async () => {
-        const blob = new Blob(chunksRef.current, {
-          type: recorder.mimeType,
-        });
-
-        if (!isRecordingAbortedRef.current) {
-          setIsTranscribing(true);
-
-          try {
-            await onRecordingFinished?.(blob);
-          } catch (error) {
-            if (error instanceof Error && error.message === "401") {
-              setMicrophoneError("forbidden");
-            } else if (error instanceof Error && ["402", "429", "503"].includes(error.message)) {
-              // Credits, limits and a busy service: the modal has said it already.
-              setMicrophoneError(null);
-            } else {
-              setMicrophoneError("server-error");
-            }
-          }
-
-          setIsTranscribing(false);
-        }
-
-        isRecordingAbortedRef.current = false;
-
-        await cleanup();
-
-        setIsRecording(false);
+      // Closed before the result: the connection was lost or refused.
+      ws.onclose = () => {
+        if (sessionRef.current !== session) return;
+        setMicrophoneError("server-error");
+        finish();
       };
 
-      streamRef.current = stream;
-      recorderRef.current = recorder;
-      analyserRef.current = analyser;
-      audioContextRef.current = audioContext;
+      const processor = audioContext.createScriptProcessor(4096, 1, 1);
+      // Silent gain so the processor graph stays alive without ear feedback
+      const silentGain = audioContext.createGain();
+      silentGain.gain.value = 0;
 
-      recorder.start();
+      processor.onaudioprocess = (event) => {
+        if (sessionRef.current !== session || session.stopped) return;
+        const input = event.inputBuffer.getChannelData(0);
+        send(session, floatTo16BitPCM(downsample(input, audioContext.sampleRate, SAMPLE_RATE)));
+      };
+
+      source.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(audioContext.destination);
 
       setIsRecording(true);
-
-      updateVolume();
-
+      drawVolume(analyser);
     } catch (error) {
+      finish();
       if (error instanceof DOMException) {
         if (error.name === "NotAllowedError") {
           setMicrophoneError("denied");
@@ -237,21 +251,37 @@ export function useVoiceRecorder({
           setMicrophoneError("unavailable");
         }
       }
+    } finally {
+      startingRef.current = false;
+    }
+  }, [drawVolume, finish, setModalState]);
 
+  /** `aborted` drops the recording; otherwise the server is told it is over and sends the rest of the text. */
+  const stopRecording = useCallback((aborted: boolean) => {
+    const session = sessionRef.current;
+    if (!session) return;
+
+    if (aborted) {
+      send(session, JSON.stringify({ type: "cancel" }));
+      finish();
       return;
     }
-  }, [isRecording, onRecordingFinished, updateVolume, cleanup]);
+    if (session.stopped) return;
 
-  const stopRecording = useCallback((aborted: boolean) => {
-    isRecordingAbortedRef.current = aborted;
-    recorderRef.current?.stop();
-  }, []);
+    session.stopped = true;
+    send(session, JSON.stringify({ type: "stop" }));
+    stopCapture(session);
+    stopAnimation();
+    setIsTranscribing(true);
+  }, [finish, stopAnimation]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      cleanup();
+      mountedRef.current = false;
+      finish();
     };
-  }, [cleanup]);
+  }, [finish]);
 
   return {
     isRecording,
