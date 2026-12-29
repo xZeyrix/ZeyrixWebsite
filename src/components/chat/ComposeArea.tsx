@@ -85,7 +85,6 @@ export function ComposeArea({
     removeAttachment,
     readyFileIds,
     isUploading,
-    transcribeVoice,
     attachments,
   } = useFileUpload(setModalState, chatId);
 
@@ -97,25 +96,30 @@ export function ComposeArea({
     microphoneError,
     setMicrophoneError,
     waveform,
-  } = useVoiceRecorder({
-    onRecordingFinished: async (blob) => {
-      const voiceFile = new File([blob], "voice.webm", {
-        type: blob.type,
-      });
-
-      const transcribed = await transcribeVoice(voiceFile);
-
-      setMessage((prev) => `${prev.trim()} ${transcribed}`.trim());
-
-      requestAnimationFrame(resizeTextarea);
-    },
-  });
+  } = useVoiceRecorder(setModalState);
 
   const { setMessage, draft, setAttachments, clearDraft } = useChatDraft(chatId);
   const message = draft.message;
+  // What was typed before the dictation: the transcript goes after it, a cancelled one leaves it as it was.
+  const beforeRecordingRef = useRef("");
+
+  function startDictation() {
+    const before = message.trim();
+    beforeRecordingRef.current = message;
+    startRecording((text) => {
+      setMessage(`${before} ${text}`.trim());
+      requestAnimationFrame(resizeTextarea);
+    });
+  }
+
+  function cancelDictation() {
+    stopRecording(true);
+    setMessage(beforeRecordingRef.current);
+  }
 
   const canSend =
     message.trim().length > 0 &&
+    !isRecording &&
     canInteract &&
     !sending &&
     !creatingChat &&
@@ -355,7 +359,7 @@ export function ComposeArea({
                   `}
                   disabled={!canInteract}
                   onClick={() => {
-                    if (isRecording) stopRecording(true);
+                    if (isRecording) cancelDictation();
                   }}
                 >
                   <CloseIcon className="text-foreground-secondary size-3.5" />
@@ -365,7 +369,9 @@ export function ComposeArea({
                   className={`
                     size-8 rounded-lg flex items-center justify-center
                     bg-primary cursor-pointer hover:bg-primary-hover transition-colors
+                    disabled:opacity-50 disabled:cursor-default
                   `}
+                  disabled={isTranscribing}
                   onClick={() => {
                     if (isRecording) stopRecording(false);
                   }}
@@ -384,7 +390,7 @@ export function ComposeArea({
                   onClick={(e) => {
                     if (!isRecording) {
                       e.stopPropagation();
-                      startRecording();
+                      startDictation();
                     }
                   }}
                 >

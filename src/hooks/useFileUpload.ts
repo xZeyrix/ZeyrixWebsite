@@ -103,43 +103,11 @@ export function useFileUpload(setModalState: Dispatch<SetStateAction<AccessInfoM
 
   const isUploading = attachments.some((a) => a.status === "uploading");
 
-  const transcribeVoice = useCallback(async (file: File): Promise<string> => {
-    try {
-      const fileId = await uploadFile(file);
-
-      const res = await apiFetch("/api/ai/transcribe", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileId: fileId }),
-      });
-      if (!res.ok) {
-        const error = await res.json();
-
-        const accessModal = accessModalFor(error.code, error.detail);
-        if (accessModal) {
-          setModalState(accessModal);
-        }
-
-        throw new Error(`${res.status}`);
-      }
-
-      const data = await res.json();
-
-      return data.transcribe;
-    } catch (err) {
-      const error =
-        err instanceof Error ? err : new Error("Failed to transcribe a file");
-      throw error;
-    }
-  }, [uploadFile, setModalState]);
-
   return {
     attachments,
     addAttachment,
     removeAttachment,
     readyFileIds,
     isUploading,
-    transcribeVoice,
   };
 }
